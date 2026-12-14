@@ -300,6 +300,15 @@
   .empty-state p{color:var(--muted);font-size:13.5px;margin:0 0 14px}
   .sticky-side{position:sticky;top:76px}
   @media(max-width:900px){.sticky-side{position:static}}
+
+  /* GoFun launch ticker */
+  .launch-ticker{overflow:hidden;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#17140b,var(--bg2) 24%,var(--bg2) 76%,#17140b);color:var(--gold-bright)}
+  .launch-ticker-track{display:flex;width:max-content;min-width:200%;animation:gofun-ticker 26s linear infinite}
+  .launch-ticker:hover .launch-ticker-track{animation-play-state:paused}
+  .launch-ticker-item{display:flex;align-items:center;gap:12px;padding:9px 26px;white-space:nowrap;font-size:12px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}
+  .launch-ticker-dot{width:6px;height:6px;border-radius:50%;background:var(--gold-bright);box-shadow:0 0 10px rgba(255,213,79,.75);flex-shrink:0}
+  @keyframes gofun-ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @media(prefers-reduced-motion:reduce){.launch-ticker-track{animation:none;min-width:100%;justify-content:center}.launch-ticker-item:nth-child(2){display:none}}
 </style>
 </head>
 <body>
@@ -322,6 +331,16 @@
       <button class="btn btn-lime btn-sm" id="walletBtn" onclick="toggleWallet()">Connect</button>
       <button class="icon-btn only-mobile" type="button" aria-label="Open menu" onclick="openDrawer()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
+  </div>
+</div>
+
+<!-- MOVING LAUNCH MESSAGE -->
+<div class="launch-ticker" role="region" aria-label="GoFun launch message">
+  <div class="launch-ticker-track" aria-hidden="true">
+    <div class="launch-ticker-item"><span class="launch-ticker-dot"></span>GoFun — Launch Your Token, Only for Fun!</div>
+    <div class="launch-ticker-item"><span class="launch-ticker-dot"></span>GoFun — Launch Your Token, Only for Fun!</div>
+    <div class="launch-ticker-item"><span class="launch-ticker-dot"></span>GoFun — Launch Your Token, Only for Fun!</div>
+    <div class="launch-ticker-item"><span class="launch-ticker-dot"></span>GoFun — Launch Your Token, Only for Fun!</div>
   </div>
 </div>
 
