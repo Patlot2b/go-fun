@@ -983,7 +983,16 @@ async function loadPortfolio(){
         if(pair[0] > 0n) rows.push({name:it.name||"Token",symbol:pair[2]||it.symbol||"TOKEN",balance:fmtUnits(pair[0],Number(pair[1]),6),address:it.token});
       }catch(_){}
     }
-    if(list) list.innerHTML=rows.length?rows.map(function(x){return '<div class="kv" style="padding:10px 0;border-bottom:1px solid var(--line)"><div><b>'+escapeHtml(x.name)+'</b><div style="font-size:12px;color:var(--muted)">'+escapeHtml(x.symbol)+' · '+shortAddr(x.address)+'</div></div><b>'+x.balance+' '+escapeHtml(x.symbol)+'</b></div>';}).join(""):'<p style="color:var(--muted)">No GoFun launch-token balances found for this wallet.</p>';
+    if(list){
+      list.innerHTML="";
+      if(!rows.length){ var empty=document.createElement("p"); empty.style.color="var(--muted)"; empty.textContent="No GoFun launch-token balances found for this wallet."; list.appendChild(empty); }
+      rows.forEach(function(x){
+        var row=document.createElement("div"); row.className="kv"; row.style.padding="10px 0"; row.style.borderBottom="1px solid var(--line)";
+        var left=document.createElement("div"), name=document.createElement("b"), meta=document.createElement("div"), amount=document.createElement("b");
+        name.textContent=x.name; meta.style.fontSize="12px"; meta.style.color="var(--muted)"; meta.textContent=x.symbol+" · "+shortAddr(x.address); amount.textContent=x.balance+" "+x.symbol;
+        left.appendChild(name); left.appendChild(meta); row.appendChild(left); row.appendChild(amount); list.appendChild(row);
+      });
+    }
     if(log) log.textContent="Balances updated.";
   }catch(e){ if(log) log.textContent="Could not load balances. Please try Refresh."; }
 }
