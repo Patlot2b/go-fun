@@ -309,6 +309,20 @@
   .launch-ticker-dot{width:6px;height:6px;border-radius:50%;background:var(--gold-bright);box-shadow:0 0 10px rgba(255,213,79,.75);flex-shrink:0}
   @keyframes gofun-ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
   @media(prefers-reduced-motion:reduce){.launch-ticker-track{animation:none;min-width:100%;justify-content:center}.launch-ticker-item:nth-child(2){display:none}}
+
+  /* GoFun Lucky Spin */
+  .lucky-card{background:radial-gradient(circle at 50% 0%,rgba(245,197,66,.12),transparent 55%),var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;grid-template-columns:1fr;gap:18px;align-items:center}
+  @media(min-width:760px){.lucky-card{grid-template-columns:minmax(250px,360px) 1fr;padding:24px}}
+  .lucky-wheel-wrap{position:relative;width:min(78vw,310px);aspect-ratio:1;margin:4px auto}
+  .lucky-pointer{position:absolute;z-index:3;top:-7px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:30px solid var(--gold-bright);filter:drop-shadow(0 2px 4px #000)}
+  .lucky-wheel{width:100%;height:100%;border-radius:50%;border:7px solid #E8C45A;box-shadow:0 0 0 5px #302916,0 12px 30px rgba(0,0,0,.4);background:conic-gradient(#F5C542 0deg 45deg,#24242A 45deg 90deg,#D9A928 90deg 135deg,#303036 135deg 180deg,#F5C542 180deg 225deg,#24242A 225deg 270deg,#D9A928 270deg 315deg,#303036 315deg 360deg);position:relative;transition:transform 4.8s cubic-bezier(.12,.72,.12,1);overflow:hidden}
+  .lucky-wheel:after{content:"";position:absolute;inset:42%;border-radius:50%;background:linear-gradient(145deg,#FFF0A6,#C9970D);border:4px solid #FFF0A6;box-shadow:0 2px 8px #0008}
+  .lucky-label{position:absolute;left:50%;top:50%;width:42%;margin-left:-21%;height:50%;transform-origin:50% 0;display:flex;justify-content:center;padding-top:13px;color:#17130A;font-size:13px;font-weight:900;text-shadow:0 1px 0 #fff6}
+  .lucky-label:nth-child(even){color:#fff}
+  .lucky-info{display:grid;gap:12px}
+  .lucky-result{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:15px}
+  .lucky-result strong{display:block;font-size:25px;color:var(--gold-bright);margin-top:3px}
+  .lucky-points{font-family:var(--mono);font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -437,6 +451,31 @@
       </div>
       <div style="text-align:center;margin-top:18px">
         <button class="btn btn-dark" id="loadMoreBtn" style="display:none" onclick="loadMoreExplore()">Load more ↓</button>
+      </div>
+    </section>
+
+    <section class="blk" id="goFunArcade">
+      <div class="sec-head"><div><div class="eyebrow">GO FUN ARCADE</div><h2 style="margin-top:5px">Lucky Spin</h2></div><span class="spill grad">Free game</span></div>
+      <div class="lucky-card">
+        <div class="lucky-wheel-wrap">
+          <div class="lucky-pointer"></div>
+          <div class="lucky-wheel" id="luckyWheel">
+            <span class="lucky-label" style="transform:rotate(22.5deg)">10</span>
+            <span class="lucky-label" style="transform:rotate(67.5deg)">20</span>
+            <span class="lucky-label" style="transform:rotate(112.5deg)">50</span>
+            <span class="lucky-label" style="transform:rotate(157.5deg)">TRY</span>
+            <span class="lucky-label" style="transform:rotate(202.5deg)">100</span>
+            <span class="lucky-label" style="transform:rotate(247.5deg)">5</span>
+            <span class="lucky-label" style="transform:rotate(292.5deg)">2X</span>
+            <span class="lucky-label" style="transform:rotate(337.5deg)">JACKPOT</span>
+          </div>
+        </div>
+        <div class="lucky-info">
+          <div><h3 style="font-size:21px;margin:0 0 5px">Spin the wheel!</h3><p style="color:var(--muted);margin:0">Putar roda dan dapatkan poin game secara acak. Gratis, tanpa wallet dan tanpa taruhan uang.</p></div>
+          <div class="lucky-result" aria-live="polite"><span class="lucky-points">HASIL PUTARAN</span><strong id="luckyResult">Ready?</strong><span class="lucky-points" id="luckyTotal">Total points: 0</span></div>
+          <button class="btn btn-lime btn-full" id="luckySpinBtn" onclick="spinLuckyWheel()">SPIN NOW ✦</button>
+          <span class="hint" id="luckyHint">Poin hanya untuk hiburan di game ini.</span>
+        </div>
       </div>
     </section>
   </div>
@@ -2651,6 +2690,39 @@ async function tryRestoreWalletSession(){
     }
   }
 }
+
+
+var luckySpinning = false, luckyRotation = 0, luckyPoints = 0;
+try{ luckyPoints = Number(localStorage.getItem("gofun-lucky-points") || 0) || 0; }catch(_){}
+function updateLuckyPoints(){
+  var el=document.getElementById("luckyTotal");
+  if(el) el.textContent="Total points: "+luckyPoints.toLocaleString("en-US");
+}
+function spinLuckyWheel(){
+  if(luckySpinning) return;
+  var wheel=document.getElementById("luckyWheel"), btn=document.getElementById("luckySpinBtn");
+  if(!wheel||!btn) return;
+  var prizes=[{label:"10 POINTS",points:10},{label:"20 POINTS",points:20},{label:"50 POINTS",points:50},{label:"TRY AGAIN",points:0},{label:"100 POINTS",points:100},{label:"5 POINTS",points:5},{label:"2× BONUS · 20 POINTS",points:20},{label:"JACKPOT · 250 POINTS",points:250}];
+  var index=Math.floor(Math.random()*prizes.length);
+  var segment=360/prizes.length;
+  var center=index*segment+segment/2;
+  var target=((360-center)%360);
+  var current=((luckyRotation%360)+360)%360;
+  var extra=(target-current+360)%360;
+  luckyRotation += 360*6+extra;
+  luckySpinning=true;btn.disabled=true;btn.textContent="SPINNING…";
+  wheel.style.transform="rotate("+luckyRotation+"deg)";
+  window.setTimeout(function(){
+    var prize=prizes[index];
+    luckyPoints+=prize.points;
+    try{localStorage.setItem("gofun-lucky-points",String(luckyPoints));}catch(_){}
+    var result=document.getElementById("luckyResult");
+    if(result) result.textContent=prize.label;
+    updateLuckyPoints();
+    luckySpinning=false;btn.disabled=false;btn.textContent="SPIN AGAIN ✦";
+  },4900);
+}
+updateLuckyPoints();
 
 </script>
 </body>
