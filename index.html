@@ -2373,11 +2373,6 @@ function renderExplore(){
     } else {
       imgBox.textContent = item.symbol ? String(item.symbol)[0].toUpperCase() : "T";
     }
-    var ovr = document.createElement("span"); ovr.className = "ovr";
-    var chipSt = document.createElement("span");
-    chipSt.className = "spill" + (item.status === 3 ? " grad" : "");
-    chipSt.textContent = item.status === 3 ? "Graduated" : statusShort(item.status);
-    ovr.appendChild(chipSt); imgBox.appendChild(ovr);
     card.appendChild(imgBox);
     var body = document.createElement("div");
     body.className = "tcard-body";
