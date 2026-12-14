@@ -1416,7 +1416,6 @@ async function doLaunch(){
       if(!uploadResponse.ok || !uploadResult.metadataUri || !uploadResult.imageUrl) throw new Error(uploadResult.error || "IPFS upload failed. Check Vercel PINATA_JWT.");
       uri = uploadResult.metadataUri;
       imageUrl = uploadResult.imageUrl;
-      tokenImageData = imageUrl;
       $("imgStatus").textContent = "Original image uploaded to IPFS.";
       showImageThumb();
     } else { uri = buildMetadataURI(); }
