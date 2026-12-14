@@ -552,7 +552,7 @@
         <div class="card">
           <div class="chart-head">
             <div>
-              <div style="font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.05em"><span id="chartSym">TOKEN</span> / WETH</div>
+              <div style="font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.05em"><span id="chartSym">TOKEN</span> / USD</div>
               <div class="chart-price" id="chartPrice">— USD</div>
               <div class="chart-sub" id="chartEthPrice">— WETH per token</div>
               <div class="chart-sub"><span id="chartChange">session change —</span> · <span id="chartSamples">0 samples</span></div>
@@ -2310,7 +2310,8 @@ function chartPoints(){
 function chartCandles(){
   var pts=chartPoints(), buckets={};
   pts.forEach(function(pt){
-    var p=pt.usd|| (ethUsdPrice ? pt.p*ethUsdPrice : pt.p);
+    if(!pt.usd) return;
+    var p=pt.usd;
     var key=Math.floor(pt.t/60000)*60000;
     if(!buckets[key]) buckets[key]={t:key,o:p,h:p,l:p,c:p,n:0};
     var b=buckets[key]; b.h=Math.max(b.h,p); b.l=Math.min(b.l,p); b.c=p; b.n++;
