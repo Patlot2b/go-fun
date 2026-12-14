@@ -2255,7 +2255,7 @@ async function refreshEthUsd(){
 function fmtUsd(v){
   if(!isFinite(v)||v<=0) return "—";
   if(v>=1) return "$"+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:6});
-  if(v>=0.0001) return "$"+v.toFixed(8).replace(/0+$/,"").replace(/\\.$/,"");
+  if(v>=0.0001) return "$"+v.toFixed(8).replace(/0+$/,"").replace(/[.]$/,"");
   return "$"+v.toExponential(4);
 }
 function startChartFor(addr){
