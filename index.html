@@ -538,6 +538,7 @@
   <div class="view on" id="viewExplore">
     <div class="hero">
       <div class="eyebrow">GIWA Sepolia</div>
+      <div class="hero-cta" style="margin:0 0 18px"><button class="btn btn-light" onclick="showView('portfolio');loadPortfolio()">Portfolio</button></div>
       <div class="gold-stage">
         <div class="gold-stage-copy">
           <span class="stage-kicker"><i></i> THE MEME TOKEN PLAYGROUND</span>
@@ -623,6 +624,28 @@
       </div>
     </section>
 
+  </div>
+
+
+  <!-- ============ PORTFOLIO VIEW ============ -->
+  <div class="view" id="viewPortfolio">
+    <button class="backlink" onclick="showView('explore')">← Home</button>
+    <div class="page-intro"><span class="stage-kicker"><i></i> YOUR ASSETS</span><h1 class="page-h1">Your <em>Portfolio.</em></h1><p>View ETH, WETH, and GoFun launch-token balances on GIWA Sepolia.</p></div>
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div><div class="stat-lab">Connected wallet</div><b id="portfolioAddress">Not connected</b></div>
+        <button class="btn btn-ghost btn-sm" onclick="loadPortfolio()">Refresh</button>
+      </div>
+      <div id="portfolioConnect" style="margin-top:14px"><button class="btn btn-lime" onclick="connectWallet()">Connect wallet</button></div>
+    </div>
+    <div class="studio" style="grid-template-columns:1fr">
+      <div class="card"><h3>Wallet balances</h3><div class="kv">
+        <div><span>ETH</span><b id="portfolioEth">—</b></div>
+        <div><span>WETH</span><b id="portfolioWeth">—</b></div>
+      </div></div>
+      <div class="card"><h3>Launch tokens</h3><div id="portfolioTokens" style="display:grid;gap:10px"><p style="color:var(--muted)">Connect wallet to view token balances.</p></div></div>
+    </div>
+    <div class="log" id="portfolioLog" aria-live="polite"></div>
   </div>
 
   <!-- ============ CREATE VIEW ============ -->
@@ -883,7 +906,7 @@
 
 <script>
 // ================= GO FUN — GAMAPAD-STYLE MOBILE UI =================
-var VIEWS = { explore: "viewExplore", create: "viewCreate", trade: "viewTrade", claim: "viewClaim" };
+var VIEWS = { explore: "viewExplore", portfolio: "viewPortfolio", create: "viewCreate", trade: "viewTrade", claim: "viewClaim" };
 var currentView = "explore";
 // Token images may be data URIs (legacy), https URLs, or ipfs:// URIs
 // (Pinata). ipfs:// is rendered through a public gateway; the Pinata JWT
@@ -928,12 +951,41 @@ function showView(name){
   if(!VIEWS[name]) name = "explore";
   currentView = name;
   for(var k in VIEWS){ var el = document.getElementById(VIEWS[k]); if(el) el.classList.toggle("on", k === name); }
-  document.body.classList.remove("view-explore","view-create","view-trade","view-claim");
+  document.body.classList.remove("view-explore","view-portfolio","view-create","view-trade","view-claim");
   document.body.classList.add("view-" + name);
   var links = document.querySelectorAll("[data-nav]");
   for(var i=0;i<links.length;i++) links[i].classList.toggle("on", links[i].getAttribute("data-nav") === name);
   closeDrawer(); closeSheet();
   window.scrollTo({ top: 0, behavior: "auto" });
+}
+
+async function loadPortfolio(){
+  var addr=$("portfolioAddress"), ethEl=$("portfolioEth"), wethEl=$("portfolioWeth"), list=$("portfolioTokens"), connect=$("portfolioConnect"), log=$("portfolioLog");
+  if(!walletAddr || !R){ if(addr) addr.textContent="Not connected"; if(connect) connect.style.display=""; if(list) list.innerHTML='<p style="color:var(--muted)">Connect wallet to view token balances.</p>'; return; }
+  if(addr) addr.textContent=shortAddr(walletAddr);
+  if(connect) connect.style.display="none";
+  if(log) log.textContent="Loading balances…";
+  if(list) list.innerHTML="";
+  try{
+    var vals=await Promise.all([R.provider.getBalance(walletAddr),R.weth.balanceOf(walletAddr)]);
+    if(ethEl) ethEl.textContent=fmtEth(vals[0])+" ETH";
+    if(wethEl) wethEl.textContent=fmtEth(vals[1])+" WETH";
+    if((!Array.isArray(exploreData) || !exploreData.length) && typeof loadExploreNew==="function") await loadExploreNew(false);
+    var items=Array.isArray(exploreData)?exploreData.slice():[];
+    var seen={}, rows=[];
+    for(var i=0;i<items.length;i++){
+      var it=items[i], token=String(it.token||"").toLowerCase();
+      if(!token || seen[token]) continue;
+      seen[token]=true;
+      try{
+        var c=R.erc20(it.token);
+        var pair=await Promise.all([c.balanceOf(walletAddr),c.decimals(),c.symbol().catch(function(){return it.symbol||"TOKEN";})]);
+        if(pair[0] > 0n) rows.push({name:it.name||"Token",symbol:pair[2]||it.symbol||"TOKEN",balance:fmtUnits(pair[0],Number(pair[1]),6),address:it.token});
+      }catch(_){}
+    }
+    if(list) list.innerHTML=rows.length?rows.map(function(x){return '<div class="kv" style="padding:10px 0;border-bottom:1px solid var(--line)"><div><b>'+escapeHtml(x.name)+'</b><div style="font-size:12px;color:var(--muted)">'+escapeHtml(x.symbol)+' · '+shortAddr(x.address)+'</div></div><b>'+x.balance+' '+escapeHtml(x.symbol)+'</b></div>';}).join(""):'<p style="color:var(--muted)">No GoFun launch-token balances found for this wallet.</p>';
+    if(log) log.textContent="Balances updated.";
+  }catch(e){ if(log) log.textContent="Could not load balances. Please try Refresh."; }
 }
 function openTrade(curve){
   showView("trade");
