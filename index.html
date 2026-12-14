@@ -311,6 +311,73 @@
   @media(prefers-reduced-motion:reduce){.launch-ticker-track{animation:none;min-width:100%;justify-content:center}.launch-ticker-item:nth-child(2){display:none}}
 
 
+
+  /* GoFun premium black & gold theme */
+  body{
+    background:
+      radial-gradient(ellipse at 12% 4%,rgba(197,151,13,.13),transparent 34rem),
+      radial-gradient(ellipse at 92% 28%,rgba(245,197,66,.075),transparent 30rem),
+      linear-gradient(180deg,#080808 0%,#0B0B0D 48%,#090909 100%);
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+    background-image:radial-gradient(rgba(255,213,79,.17) .7px,transparent .7px);
+    background-size:30px 30px;opacity:.14;
+    mask-image:linear-gradient(to bottom,black,transparent 78%);
+  }
+  .topbar{
+    background:rgba(8,8,8,.91);
+    border-bottom-color:rgba(245,197,66,.22);
+    box-shadow:0 8px 30px rgba(0,0,0,.22);
+  }
+  .brand-mark{
+    box-shadow:0 0 22px rgba(245,197,66,.24),inset 0 1px 0 rgba(255,255,255,.45);
+  }
+  .nav a.on,.dlink.on{box-shadow:inset 0 0 0 1px rgba(245,197,66,.18)}
+  .hero{position:relative}
+  .hero h1{
+    background:linear-gradient(100deg,#FFF4C2 0%,#F5C542 42%,#C9970D 78%,#FFE9A0 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 8px 34px rgba(245,197,66,.08);
+  }
+  .hero h1 .dim{color:#A99A70}
+  .featured,.card,.tcard,.topcard,.subcard,.quote-box,.curve-box{
+    background:linear-gradient(145deg,rgba(28,25,17,.96),rgba(16,16,16,.98) 62%);
+    border-color:rgba(197,151,13,.22);
+    box-shadow:0 10px 28px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,229,153,.035);
+  }
+  .featured:hover,.card:hover,.tcard:hover,.topcard:hover{
+    border-color:rgba(245,197,66,.52);
+    box-shadow:0 12px 34px rgba(0,0,0,.28),0 0 24px rgba(245,197,66,.055);
+  }
+  .ftab.on{
+    background:linear-gradient(180deg,#FFD95F,#D9A91B);
+    color:#171106;border-color:#F5C542;
+    box-shadow:0 3px 14px rgba(245,197,66,.16);
+  }
+  .viewtog button.on{
+    background:linear-gradient(180deg,#FFD95F,#D9A91B);
+    color:#171106;
+  }
+  .icon-btn:focus-visible,.btn:focus-visible,.ftab:focus-visible{
+    outline:2px solid var(--gold-bright);outline-offset:3px;
+  }
+  .pill,.spill,.quick button,.tfrow button,.copy-btn{
+    border-color:rgba(197,151,13,.24);
+  }
+  .pill{background:rgba(28,25,17,.72)}
+  .progress{background:#17140D;border-color:rgba(197,151,13,.2)}
+  .token-preview{background:linear-gradient(135deg,#19160D,#101010)}
+  .kv div{background:rgba(9,9,9,.72);border-color:rgba(197,151,13,.2)}
+  .avatar,.tv-avatar,.tcard-img,.topcard .timg{
+    border-color:rgba(197,151,13,.2);
+  }
+  footer{border-top-color:rgba(245,197,66,.2)}
+  @media(prefers-reduced-motion:no-preference){
+    .btn-lime{box-shadow:0 5px 20px rgba(245,197,66,.13),inset 0 1px 0 rgba(255,255,255,.35)}
+    .btn-lime:hover:not(:disabled){box-shadow:0 7px 26px rgba(245,197,66,.22)}
+  }
+
 </style>
 </head>
 <body>
