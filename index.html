@@ -1,0 +1,2441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Go Fun — Launch &amp; trade tokens on GIWA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+<style>
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.5rem}
+  body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  *{box-sizing:border-box}
+  :root{
+    color-scheme:dark;
+    --bg:#0B0B0D; --bg2:#131316; --bg3:#1E1E22; --card:#141417; --chip:#26262B;
+    --ink:#FFFFFF; --muted:#C9C9CE; --faint:#8E8E96;
+    --line:#26262B; --line2:#8A7D55;
+    --white:#FFFFFF; --black:#0B0B0D;
+    --gold:#F5C542; --gold-bright:#FFD54F; --gold-dark:#C9970D;
+    --green:#4ADE80; --red:#F87171;
+    --mono:'JetBrains Mono',monospace;
+    --sans:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+  body.lock{overflow:hidden}
+  a{color:inherit}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+  @media(max-width:640px){.wrap{padding:0 16px}}
+  /* header */
+  .topbar{position:sticky;top:0;z-index:40;background:rgba(11,11,13,.96);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .topbar-in{display:flex;align-items:center;gap:10px;padding:10px 0;min-height:60px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.02em;font-size:19px;text-decoration:none;flex-shrink:0}
+  .brand-mark{min-width:44px;height:32px;padding:0 7px;border-radius:9px;background:linear-gradient(135deg,var(--gold-bright),var(--gold) 55%,var(--gold-dark));color:var(--black);display:grid;place-items:center;font-family:var(--mono);font-weight:700;font-size:15px;letter-spacing:-.02em}
+  .nav{display:none;gap:2px;align-items:center}
+  .nav a{padding:8px 13px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+  .nav a:hover{color:var(--ink)}
+  .nav a.on{background:var(--bg3);color:var(--gold-bright)}
+  .searchbox{display:none;flex:1;min-width:150px;max-width:380px;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:0 14px;margin-left:auto}
+  .searchbox svg{color:var(--faint);flex-shrink:0}
+  .searchbox input{flex:1;background:transparent;border:0;outline:none;color:var(--ink);font-family:var(--sans);font-size:14px;padding:9px 0;min-height:0}
+  .searchbox input::placeholder{color:var(--faint)}
+  @media(min-width:900px){.nav{display:flex}.searchbox{display:flex}}
+  .header-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+  @media(min-width:900px){.header-actions{margin-left:0}}
+  .icon-btn{appearance:none;border:1px solid var(--line);background:var(--bg2);color:var(--ink);width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex-shrink:0;padding:0}
+  .icon-btn:hover{border-color:var(--gold-dark)}
+  @media(min-width:900px){.only-mobile{display:none!important}}
+  .pill{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);font-size:12.5px;font-weight:600;white-space:nowrap;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--gold-bright);flex-shrink:0}
+  .pill code{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  /* buttons */
+  .btn{appearance:none;border:0;cursor:pointer;border-radius:999px;padding:10px 18px;font-family:var(--sans);font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.15s;text-decoration:none;min-height:44px}
+  .btn:active{transform:scale(.98)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .btn-lime{background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:var(--black);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+  .btn-lime:hover:not(:disabled){background:linear-gradient(180deg,var(--gold),var(--gold-dark));color:var(--black)}
+  .btn-dark{background:var(--bg3);color:var(--ink);border:1px solid var(--line)}
+  .btn-dark:hover:not(:disabled){background:#26262B;border-color:var(--gold-dark)}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+  .btn-ghost:hover:not(:disabled){border-color:var(--line2);background:var(--bg2)}
+  .btn-light{background:#F4F4F5;color:#0B0B0D}
+  .btn-light:hover:not(:disabled){background:#FFFFFF;color:#0B0B0D}
+  .btn-sm{padding:8px 14px;font-size:13px;min-height:40px}
+  .btn-full{width:100%}
+  /* drawer */
+  .drawer-back{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:55;opacity:0;pointer-events:none;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+  .drawer-back.open{opacity:1;pointer-events:auto;visibility:visible;transition:opacity .25s}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(85vw,340px);background:var(--bg2);border-left:1px solid var(--line);z-index:56;transform:translateX(102%);visibility:hidden;transition:transform .28s ease,visibility 0s .28s;display:flex;flex-direction:column;padding:16px;padding-bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .drawer.open{transform:none;visibility:visible;transition:transform .28s ease}
+  .drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+  .dlink{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-radius:14px;padding:15px 14px;font-family:var(--sans);font-size:17px;font-weight:700;color:var(--muted);cursor:pointer;min-height:52px}
+  .dlink:hover{color:var(--ink);background:var(--bg3)}
+  .dlink.on{background:var(--bg3);color:var(--gold-bright)}
+  /* search dialog */
+  .search-dlg{position:fixed;inset:0;background:var(--bg);z-index:65;display:none;flex-direction:column;padding:14px 16px;padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .search-dlg.open{display:flex}
+  .search-dlg-row{display:flex;align-items:center;gap:10px;max-width:720px;width:100%;margin:0 auto}
+  .search-dlg-box{flex:1;display:flex;align-items:center;gap:9px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:0 16px}
+  .search-dlg-box svg{color:var(--faint);flex-shrink:0}
+  .search-dlg-box input{flex:1;background:transparent;border:0;outline:none;color:var(--ink);font-family:var(--sans);font-size:16px;padding:12px 0;min-height:0}
+  .search-dlg-box input::placeholder{color:var(--faint)}
+  .search-cancel{background:none;border:0;color:var(--gold-bright);font-family:var(--sans);font-weight:700;font-size:15px;cursor:pointer;padding:10px 4px}
+  .search-results{max-width:720px;width:100%;margin:14px auto 0;overflow:auto}
+  .srow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 13px;cursor:pointer;font-family:var(--sans);color:var(--ink);margin-bottom:8px;min-height:60px}
+  .srow:hover{border-color:var(--gold-dark)}
+  .srow .sav{width:42px;height:42px;border-radius:12px;background:var(--bg3);display:grid;place-items:center;font-weight:800;font-size:17px;overflow:hidden;flex-shrink:0;color:var(--muted)}
+  .srow .sav img{width:100%;height:100%;object-fit:cover;display:block}
+  .srow b{font-size:15px;display:block;line-height:1.25}
+  .srow .ssym{font-family:var(--mono);font-size:12px;color:var(--faint)}
+  .srow .sval{margin-left:auto;font-family:var(--mono);font-size:12.5px;color:var(--muted);text-align:right;flex-shrink:0}
+  .search-empty{color:var(--faint);font-size:14px;text-align:center;padding:26px 0}
+  /* views */
+  .view{display:none}
+  .view.on{display:block}
+  .backlink{display:inline-flex;align-items:center;gap:7px;background:none;border:0;color:var(--muted);font-family:var(--sans);font-weight:700;font-size:14.5px;cursor:pointer;padding:8px 0;min-height:40px}
+  .backlink:hover{color:var(--gold-bright)}
+  /* hero */
+  .hero{padding:30px 0 4px}
+  .eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+  .hero-flex{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  .hero h1{font-size:clamp(32px,6vw,54px);line-height:1.05;letter-spacing:-.035em;margin:10px 0 0;font-weight:800;max-width:640px}
+  .hero h1 .dim{color:var(--faint)}
+  .hero-cta{display:flex;gap:10px;flex-wrap:wrap;padding-bottom:6px}
+  .featured{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px}
+  .featured-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+  .featured b{font-size:16px}
+  .feat-meta{font-size:12px;color:var(--faint);font-family:var(--mono)}
+  .feat-price{font-family:var(--mono);font-size:18px;font-weight:700}
+  .feat-actions{display:flex;gap:8px;margin-top:12px}
+  .feat-actions .btn{flex:1}
+  section.blk{padding:28px 0 4px}
+  .sec-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+  .sec-head h2{font-size:clamp(20px,3vw,26px);letter-spacing:-.03em;margin:0;line-height:1.1}
+  .car-nav{display:flex;gap:8px}
+  .car-nav button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-size:19px;cursor:pointer;display:grid;place-items:center;padding:0;line-height:1}
+  .car-nav button:hover{border-color:var(--gold-dark);color:var(--gold-bright)}
+  /* top tokens carousel */
+  .toprow{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .toprow::-webkit-scrollbar{display:none}
+  .topcard{scroll-snap-align:start;flex:0 0 85%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0;display:flex;align-items:stretch;cursor:pointer;text-align:left;font-family:var(--sans);color:var(--ink);overflow:hidden;min-height:118px}
+  @media(min-width:900px){.topcard{flex-basis:350px}}
+  .topcard:hover{border-color:var(--gold-dark)}
+  .topcard .timg{width:104px;height:104px;align-self:center;border-radius:12px;margin-left:8px;flex-shrink:0;background:var(--bg3);display:grid;place-items:center;font-weight:800;font-size:30px;overflow:hidden;color:var(--muted)}
+  .topcard .timg img{width:100%;height:100%;object-fit:cover;display:block}
+  .topcard .tmain{flex:1;min-width:0;padding:13px 14px;display:flex;flex-direction:column;gap:3px;justify-content:center}
+  .topcard .tname-row{display:flex;align-items:center;gap:8px;min-width:0}
+  .topcard .tname-row b{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topcard .tres{font-family:var(--mono);font-size:16px;font-weight:700;margin-top:2px}
+  .topcard .tstats{font-size:12px;color:var(--faint);font-family:var(--mono)}
+  .spill{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:var(--bg3);color:var(--muted);border:1px solid var(--line);white-space:nowrap;flex-shrink:0}
+  .spill.grad{background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:var(--black);border-color:var(--gold)}
+  /* filters */
+  .filterrow{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .filterrow::-webkit-scrollbar{display:none}
+  .ftab{border:1px solid var(--line);background:var(--bg2);color:var(--muted);border-radius:999px;padding:9px 15px;font-family:var(--sans);font-weight:700;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;min-height:40px;flex-shrink:0}
+  .ftab svg{flex-shrink:0}
+  .ftab:hover{color:var(--ink)}
+  .ftab.on{background:#F4F4F5;color:#0B0B0D;border-color:#F4F4F5}
+  .viewtog{display:flex;background:var(--bg3);border-radius:999px;padding:3px;gap:3px;flex-shrink:0}
+  .viewtog button{border:0;background:transparent;color:var(--muted);width:40px;height:34px;border-radius:999px;cursor:pointer;display:grid;place-items:center;padding:0;min-height:0}
+  .viewtog button.on{background:var(--bg);color:var(--gold-bright)}
+  .sorted-note{font-size:12.5px;color:var(--faint);font-family:var(--mono)}
+  /* token cards */
+  .tokens{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(min-width:900px){.tokens{grid-template-columns:repeat(4,1fr);gap:14px}}
+  @media(min-width:1240px){.tokens{grid-template-columns:repeat(5,1fr)}}
+  .tcard{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer}
+  .tcard:hover{border-color:var(--gold-dark)}
+  .tcard-img{aspect-ratio:1/1;background:var(--bg3);display:grid;place-items:center;position:relative;font-size:44px;font-weight:800;color:var(--faint);overflow:hidden}
+  .tcard-img img{width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0}
+  .tcard-img .ovr{position:absolute;top:9px;right:9px;z-index:2}
+  .tcard-body{padding:12px 13px 13px;display:flex;flex-direction:column;gap:2px;flex:1}
+  .tcard .tname-row{display:flex;align-items:center;gap:7px;min-width:0}
+  .tcard h4{margin:0;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+  .tcard .sym{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+  .tmeta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:6px;gap:6px;flex-wrap:wrap}
+  .tmeta b{color:var(--ink)}
+  .tmicro{display:flex;justify-content:space-between;font-size:11.5px;color:var(--faint);font-family:var(--mono);gap:6px;flex-wrap:wrap}
+  .progress{height:7px;border-radius:999px;background:#1A1A1D;overflow:hidden;margin:8px 0 6px;border:1px solid #2E2E33}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--gold-dark),var(--gold) 55%,var(--gold-bright));border-radius:999px;transition:width .4s ease}
+  .progress-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-family:var(--mono);gap:8px;flex-wrap:wrap}
+  /* list view */
+  .tokens.list{grid-template-columns:1fr!important}
+  .tokens.list .tcard{flex-direction:row;align-items:center;padding:10px 12px;gap:12px}
+  .tokens.list .tcard-img{width:52px;height:52px;aspect-ratio:auto;border-radius:50%;font-size:20px;flex-shrink:0}
+  .tokens.list .tcard-img .ovr{display:none}
+  .tokens.list .tcard-body{padding:0}
+  .tokens.list .tprog-wrap,.tokens.list .tmicro{display:none}
+  /* forms / cards */
+  .studio{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+  @media(min-width:900px){.studio{grid-template-columns:1fr 1fr;gap:18px}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .card h3{margin:0 0 4px;font-size:17px;letter-spacing:-.02em}
+  .page-h1{font-size:clamp(26px,5vw,36px);letter-spacing:-.03em;margin:2px 0 16px;line-height:1.1}
+  label.flabel{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+  label.flabel:first-of-type{margin-top:0}
+  .flabel-row{display:flex;justify-content:space-between;align-items:baseline}
+  .count{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:0;text-transform:none;font-weight:500}
+  input[type=text],input[type=number],select,textarea{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14.5px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,197,66,.22)}
+  input[type=range]{width:100%;accent-color:var(--gold)}
+  .mono-input{font-family:var(--mono)!important;font-size:13px!important}
+  .sym-wrap{display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 13px}
+  .sym-wrap:focus-within{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,197,66,.22)}
+  .sym-wrap span{color:var(--faint);font-family:var(--mono);font-weight:700}
+  .sym-wrap input{border:0;background:transparent;box-shadow:none;padding-left:6px}
+  .sym-wrap input:focus{box-shadow:none}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:480px){.row2{grid-template-columns:1fr}}
+  .hint{font-size:12px;color:var(--muted);margin-top:5px}
+  .subcard{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:16px}
+  .subcard h4{margin:0 0 4px;font-size:14.5px}
+  .token-preview{display:flex;gap:14px;align-items:center;background:var(--bg);border:1px dashed var(--line2);border-radius:16px;padding:14px}
+  .avatar{width:52px;height:52px;border-radius:14px;background:var(--bg3);color:var(--ink);display:grid;place-items:center;font-weight:800;font-size:20px;flex-shrink:0;overflow:hidden;border:1px solid var(--line)}
+  .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .token-preview b{font-size:16px}
+  .token-preview .sym{font-family:var(--mono);color:var(--muted);font-size:13px}
+  .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  .kv div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+  .kv span{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .kv b{font-family:var(--mono);font-size:13.5px;word-break:break-all}
+  .curve-box{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:13px;margin-top:12px}
+  .tabs{display:flex;background:var(--bg3);border-radius:12px;padding:4px;gap:4px;margin-bottom:14px}
+  .tabs button{flex:1;border:0;background:transparent;padding:9px;border-radius:9px;font-family:var(--sans);font-weight:700;font-size:14px;cursor:pointer;color:var(--muted);min-height:44px}
+  .tabs button.on-buy{background:var(--green);color:#06130A}
+  .tabs button.on-sell{background:var(--red);color:#1A0505}
+  .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .quick button{border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:8px 13px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:var(--mono);color:var(--ink);min-height:38px}
+  .quick button:hover{border-color:var(--gold-dark)}
+  .quote-box{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:13px 14px;background:var(--bg)}
+  .quote-row{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:4px 0}
+  .quote-row span{color:var(--muted)} .quote-row b{font-family:var(--mono);font-weight:600;text-align:right;word-break:break-all}
+  .swap-arrow{display:grid;place-items:center;margin:8px 0 0;color:var(--faint)}
+  /* trade view */
+  .tv-head{display:flex;gap:14px;align-items:center;margin:4px 0 16px}
+  .tv-avatar{width:72px;height:72px;border-radius:18px;background:var(--bg3);display:grid;place-items:center;font-weight:800;font-size:30px;overflow:hidden;flex-shrink:0;color:var(--muted);border:1px solid var(--line)}
+  .tv-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .tv-head h1{margin:0;font-size:clamp(22px,4.5vw,30px);letter-spacing:-.03em;line-height:1.15;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .tv-sub{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:12.5px;color:var(--faint);margin-top:3px;flex-wrap:wrap}
+  .copy-btn{background:var(--bg3);border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:4px 8px;font-size:11.5px;font-family:var(--mono);cursor:pointer;min-height:30px}
+  .copy-btn:hover{color:var(--gold-bright);border-color:var(--gold-dark)}
+  .stat-big{font-family:var(--mono);font-size:24px;font-weight:700;letter-spacing:-.02em}
+  .stat-lab{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .chart-price{font-family:var(--mono);font-size:22px;font-weight:700;letter-spacing:-.02em}
+  .chart-sub{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .tfrow{display:flex;gap:5px}
+  .tfrow button{border:1px solid var(--line);background:var(--bg2);color:var(--muted);border-radius:8px;padding:5px 11px;font-family:var(--mono);font-size:12px;font-weight:700;cursor:pointer;min-height:34px}
+  .tfrow button.on{background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:var(--black);border-color:var(--gold)}
+  #priceChart{width:100%;height:230px;display:block;margin-top:10px;background:#050505;border:1px solid var(--line);border-radius:14px}
+  /* sticky buy/sell bar + bottom sheet */
+  .sticky-bar{position:fixed;left:0;right:0;bottom:0;z-index:45;display:none;gap:10px;padding:10px 16px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:rgba(11,11,13,.97);border-top:1px solid var(--line);align-items:center}
+  .sticky-bar .sb-token{font-family:var(--mono);font-weight:700;font-size:14px;flex-shrink:0}
+  .sticky-bar button{flex:1;border:0;border-radius:999px;padding:13px;font-family:var(--sans);font-weight:800;font-size:15px;cursor:pointer;min-height:48px}
+  .sb-buy{background:var(--green);color:#06130A}
+  .sb-sell{background:var(--red);color:#1A0505}
+  @media(max-width:900px){
+    body.view-trade .sticky-bar{display:flex}
+    body.view-trade .view-trade-pad{padding-bottom:86px}
+    #tradePanel{position:fixed;left:0;right:0;bottom:0;z-index:70;transform:translateY(105%);transition:transform .3s ease;border-radius:22px 22px 0 0;max-height:88vh;overflow-y:auto;padding-bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));box-shadow:0 -12px 40px rgba(0,0,0,.55)}
+    #tradePanel.open{transform:none}
+  }
+  .sheet-back{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:69;opacity:0;pointer-events:none;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+  .sheet-back.open{opacity:1;pointer-events:auto;visibility:visible;transition:opacity .25s}
+  @media(min-width:901px){.sheet-back{display:none}}
+  .sheet-only{display:none}
+  @media(max-width:900px){.sheet-only{display:flex}}
+  .sheet-handle{justify-content:center;padding:2px 0 8px}
+  .sheet-handle i{width:44px;height:5px;border-radius:99px;background:var(--chip);display:block}
+  .sheet-title-row{align-items:center;justify-content:space-between;margin-bottom:6px}
+  @media(max-width:900px){.sheet-desktop-title{display:none}}
+  footer{padding:24px 0 18px;margin-top:30px;border-top:1px solid var(--line)}
+  footer .frow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+  .to-top{position:fixed;right:16px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:44;width:46px;height:46px;border-radius:50%;border:1px solid var(--line2);background:var(--bg2);color:var(--gold-bright);display:grid;place-items:center;cursor:pointer;opacity:.92;transition:.25s;padding:0}
+  .to-top.show{opacity:1}
+  @media(max-width:900px){body.view-trade .to-top{bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
+  .toast{position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,20px);background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:var(--black);padding:12px 18px;border-radius:999px;font-size:13.5px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:90;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:900px){body.view-trade .toast{bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
+  .img-drop{border:1.5px dashed var(--line2);border-radius:14px;padding:14px;display:flex;gap:12px;align-items:center;background:var(--bg);cursor:pointer;min-height:76px}
+  .img-drop:hover{border-color:var(--gold)}
+  .img-thumb{width:52px;height:52px;border-radius:12px;background:var(--bg3);display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--muted);overflow:hidden;flex-shrink:0;font-family:var(--mono)}
+  .img-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  /* token images everywhere: square cover crop, natural rendering, never stretched */
+  .tcard-img img,.topcard .timg img,.tv-avatar img,.avatar img,.img-thumb img,.srow .sav img{object-fit:cover;image-rendering:auto}
+  .modal-back{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(3px);z-index:80;display:none;align-items:flex-end;justify-content:center;padding:14px;padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .modal-back.open{display:flex}
+  @media(min-width:640px){.modal-back{align-items:center}}
+  .modal{background:var(--bg2);color:var(--ink);border:1px solid var(--line2);border-radius:20px;max-width:430px;width:100%;padding:20px;max-height:86vh;overflow:auto}
+  .modal h3{margin:0 0 4px;font-size:18px}
+  .modal .sub{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+  .wrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;font-family:var(--sans);font-size:14.5px;font-weight:700;color:var(--ink);margin-bottom:8px;min-height:48px}
+  .wrow:hover{border-color:var(--gold)}
+  .wrow img{width:28px;height:28px;border-radius:8px}
+  .wrow .wic{width:28px;height:28px;border-radius:8px;background:var(--bg3);display:grid;place-items:center;font-size:12px;font-weight:800;flex-shrink:0;color:var(--muted);font-family:var(--mono)}
+  .wrow .wtag{margin-left:auto;font-size:11px;font-weight:700;color:var(--faint);font-family:var(--mono)}
+  .wm-err{border:1px solid #8A6D00;background:#241C05;color:#F3D98B;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;margin:0 0 10px}
+  .wc-qrbox{background:#FFFFFF;border-radius:16px;padding:14px;display:grid;place-items:center}
+  .wc-qrbox canvas{width:232px;height:232px;max-width:100%;display:block;image-rendering:pixelated}
+  .wc-spinwrap{display:grid;place-items:center;padding:28px 0}
+  .wc-spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--gold);animation:wcspin .8s linear infinite}
+  @keyframes wcspin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){.wc-spin{animation-duration:2.4s}.drawer,#tradePanel{transition:none}}
+  .wallet-addr{font-family:var(--mono);font-size:12px}
+  .addr{font-family:var(--mono);font-size:12px;word-break:break-all}
+  .xlink{color:var(--gold-bright);text-decoration:underline;text-underline-offset:2px;font-weight:600}
+  .log{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:12.5px;font-family:var(--mono);max-height:170px;overflow:auto;display:none;white-space:pre-wrap;word-break:break-all;color:var(--muted)}
+  .log.show{display:block}
+  .log a{color:var(--ink)}
+  svg text{font-family:var(--mono)}
+  details.adv{border:1px solid var(--line);border-radius:14px;padding:4px 14px 12px;margin-top:16px;background:var(--bg)}
+  details.adv summary{cursor:pointer;font-weight:700;font-size:14px;padding:10px 0}
+  .empty-state{grid-column:1/-1;width:100%;border:1.5px dashed var(--line2);border-radius:16px;padding:28px 18px;text-align:center;background:var(--card)}
+  .empty-state b{font-size:16px;display:block;margin-bottom:4px}
+  .empty-state p{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+  .sticky-side{position:sticky;top:76px}
+  @media(max-width:900px){.sticky-side{position:static}}
+</style>
+</head>
+<body>
+<!-- HEADER -->
+<div class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#" onclick="showView('explore');return false"><span class="brand-mark">Go</span> Fun</a>
+    <nav class="nav">
+      <a data-nav="explore" class="on" onclick="showView('explore')">Explore</a>
+      <a data-nav="create" onclick="showView('create')">Create</a>
+      <a data-nav="trade" onclick="showView('trade')">Trade</a>
+      <a data-nav="claim" onclick="showView('claim')">Claim fees</a>
+    </nav>
+    <div class="searchbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><input type="text" id="searchInput" placeholder="Search tokens" aria-label="Search tokens"></div>
+    <div class="header-actions">
+      <span class="pill" id="balPill" style="display:none">Balance <code id="balText">—</code></span>
+      <button class="icon-btn only-mobile" type="button" aria-label="Search tokens" onclick="openSearch()"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg></button>
+      <button class="btn btn-lime btn-sm" id="walletBtn" onclick="toggleWallet()">Connect</button>
+      <button class="icon-btn only-mobile" type="button" aria-label="Open menu" onclick="openDrawer()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- DRAWER -->
+<div class="drawer-back" id="drawerBack" inert onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer" aria-label="Menu" aria-hidden="true" inert>
+  <div class="drawer-head">
+    <span class="brand"><span class="brand-mark">Go</span> Fun</span>
+    <button class="icon-btn" type="button" aria-label="Close menu" onclick="closeDrawer()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <button class="dlink on" data-nav="explore" onclick="showView('explore')">Explore</button>
+  <button class="dlink" data-nav="create" onclick="showView('create')">Create token</button>
+  <button class="dlink" data-nav="trade" onclick="showView('trade')">Trade</button>
+  <button class="dlink" data-nav="claim" onclick="showView('claim')">Claim fees</button>
+</aside>
+
+<!-- SEARCH DIALOG -->
+<div class="search-dlg" id="searchDlg" role="dialog" aria-modal="true" aria-label="Search tokens">
+  <div class="search-dlg-row">
+    <div class="search-dlg-box"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><input type="text" id="searchDlgInput" placeholder="Search tokens" aria-label="Search tokens"></div>
+    <button class="search-cancel" type="button" onclick="closeSearch()">Cancel</button>
+  </div>
+  <div class="search-results" id="searchResults"></div>
+</div>
+
+<div class="wrap" id="top">
+
+  <!-- ============ EXPLORE VIEW ============ -->
+  <div class="view on" id="viewExplore">
+    <div class="hero">
+      <div class="eyebrow">GIWA Sepolia</div>
+      <div class="hero-flex">
+        <h1>Launch <span class="dim">and</span> trade <span class="dim">tokens on</span> GIWA Chain.</h1>
+        <div class="hero-cta">
+          <button class="btn btn-light" onclick="document.getElementById('allLaunches').scrollIntoView({behavior:'smooth'})">Explore</button>
+          <button class="btn btn-lime" onclick="showView('create')">Launch a token →</button>
+        </div>
+      </div>
+      <div class="featured" id="featuredCard" aria-label="Featured token" style="display:none">
+        <div class="featured-top">
+          <div><b>Featured — <span id="heroName">Token</span></b><div class="feat-meta" id="heroMeta">loading…</div></div>
+          <span class="addr" id="heroStatus">status: …</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:8px">
+          <div><div style="font-size:12px;color:var(--muted);font-weight:700">0.001 WETH →</div><div class="feat-price" id="heroPrice">… token</div></div>
+          <span class="feat-meta">Curve: <span id="heroCurveAddr">…</span></span>
+        </div>
+        <div class="curve-box">
+          <div class="progress-meta"><span>Progress to graduation</span><b id="heroProgLabel">…</b></div>
+          <div class="progress"><i id="heroProg" style="width:0%"></i></div>
+          <div class="progress-meta"><span>Reserve: <b id="heroReserve">…</b></span><span>Target: <b id="heroTarget">…</b></span></div>
+        </div>
+        <div class="feat-actions">
+          <button class="btn btn-lime" onclick="tradeFeatured()">Trade This Token</button>
+          <a class="btn btn-ghost" id="heroExplorer" href="https://sepolia-explorer.giwa.io" target="_blank" rel="noopener">Explorer ↗</a>
+        </div>
+      </div>
+    </div>
+
+    <section class="blk" id="topTokensSec">
+      <div class="sec-head">
+        <h2>Top tokens</h2>
+        <div class="car-nav">
+          <button type="button" aria-label="Previous tokens" onclick="scrollTopTokens(-1)">‹</button>
+          <button type="button" aria-label="Next tokens" onclick="scrollTopTokens(1)">›</button>
+        </div>
+      </div>
+      <div class="toprow" id="topTokens"><p style="color:var(--muted);font-size:14px">Loading top tokens from chain…</p></div>
+    </section>
+
+    <section class="blk" id="allLaunches">
+      <div class="sec-head">
+        <h2>All launches</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div class="viewtog" role="group" aria-label="View mode">
+            <button id="viewGrid" class="on" onclick="setExploreView('grid')" aria-label="Grid view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+            <button id="viewList" onclick="setExploreView('list')" aria-label="List view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+          </div>
+          <button class="btn btn-dark btn-sm" onclick="loadExplore(true)">Rescan</button>
+        </div>
+      </div>
+      <div class="filterrow" role="tablist">
+        <button class="ftab on" data-f="trending" onclick="setExploreFilter('trending',this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>Trending</button>
+        <button class="ftab" data-f="new" onclick="setExploreFilter('new',this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>New</button>
+        <button class="ftab" data-f="near" onclick="setExploreFilter('near',this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>Near graduation</button>
+        <button class="ftab" data-f="graduated" onclick="setExploreFilter('graduated',this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9L12 4 2 9l10 5 10-5z"/><path d="M6 11.5V16c0 1.66 2.69 3 6 3s6-1.34 6-3v-4.5"/><path d="M22 9v5"/></svg>Graduated</button>
+        <button class="ftab" data-f="top" onclick="setExploreFilter('top',this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 18l-1-9 5.5 4L12 5l4.5 8L22 9l-1 9z"/><path d="M2.5 21h19"/></svg>Top</button>
+      </div>
+      <div style="margin:2px 0 12px"><span class="sorted-note" id="sortedNote">Sorted by graduation progress</span></div>
+      <div class="tokens" id="tokenGrid">
+        <p style="color:var(--muted)" id="exploreLoading">Loading launches…</p>
+      </div>
+      <div style="text-align:center;margin-top:18px">
+        <button class="btn btn-dark" id="loadMoreBtn" style="display:none" onclick="loadMoreExplore()">Load more ↓</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ CREATE VIEW ============ -->
+  <div class="view" id="viewCreate">
+    <button class="backlink" onclick="showView('explore')">← Explore</button>
+    <h1 class="page-h1">Create token</h1>
+    <div class="studio">
+      <div class="card">
+        <div>
+          <h3>Token details</h3>
+          <div class="flabel-row"><label class="flabel" for="tName">Name</label><span class="count" id="nameCount">0 / 48</span></div>
+          <input type="text" id="tName" placeholder="Your token name" maxlength="48" oninput="syncPreview()">
+          <div class="row2">
+            <div>
+              <div class="flabel-row"><label class="flabel" for="tSym">Ticker</label><span class="count" id="symCount">0 / 12</span></div>
+              <div class="sym-wrap"><span>$</span><input type="text" id="tSym" placeholder="TICKER" maxlength="12" oninput="syncPreview()"></div>
+            </div>
+            <div><label class="flabel">Metadata URI</label><input type="text" id="metaInfo" readonly value="data:application/json (automatic)"></div>
+          </div>
+          <label class="flabel">Token Image</label>
+          <label class="img-drop" for="tImage">
+            <span class="img-thumb" id="imgThumb">IMG</span>
+            <span style="min-width:0"><b style="font-size:14px">Upload token image</b><br><span style="font-size:12.5px;color:var(--muted)" id="imgStatus">PNG, JPG, GIF or WebP — tap to choose</span></span>
+          </label>
+          <input type="file" id="tImage" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none" onchange="handleImageFile(this)">
+          <button class="btn btn-ghost btn-sm" id="imgRemove" type="button" style="display:none;margin-top:8px" onclick="clearImage()">Remove image</button>
+          <div class="flabel-row"><label class="flabel" for="tDesc">Description</label><span class="count" id="descCount">0 / 400</span></div>
+          <textarea id="tDesc" rows="2" maxlength="400" placeholder="Describe your token" oninput="syncPreview()"></textarea>
+
+          <details class="adv">
+            <summary>Links (optional)</summary>
+            <div class="row2" style="margin-top:6px">
+              <div><input type="text" id="linkWeb" placeholder="Website — https://…" maxlength="120"></div>
+              <div><input type="text" id="linkX" placeholder="X — https://x.com/…" maxlength="120"></div>
+            </div>
+            <div style="margin-top:8px"><input type="text" id="linkTg" placeholder="Telegram — https://t.me/…" maxlength="120"></div>
+          </details>
+
+          <div class="subcard">
+            <h4>First buy (optional)</h4>
+            <label class="flabel" for="firstBuy">Amount (WETH)</label>
+            <input type="number" id="firstBuy" value="0" min="0" step="0.0005">
+            <div class="quick">
+              <button type="button" onclick="document.getElementById('firstBuy').value='0'">None</button>
+              <button type="button" onclick="document.getElementById('firstBuy').value='0.0005'">0.0005</button>
+              <button type="button" onclick="document.getElementById('firstBuy').value='0.001'">0.001</button>
+              <button type="button" onclick="document.getElementById('firstBuy').value='0.01'">0.01</button>
+            </div>
+          </div>
+
+          <button class="btn btn-lime btn-full" style="margin-top:14px" id="launchBtn" onclick="doLaunch()">Launch Token</button>
+          <div class="log" id="launchLog"></div>
+          <div id="myLaunches" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <div style="display:grid;gap:16px">
+        <div class="card sticky-side">
+          <h3>Summary</h3>
+          <div class="token-preview">
+            <div class="avatar" id="pvAvatar">Y</div>
+            <div style="min-width:0"><b id="pvName">Your token</b> <span class="sym" id="pvSym">$TICKER</span><div style="font-size:13px;color:var(--muted)" id="pvDesc"></div></div>
+          </div>
+          <div class="kv">
+            <div><span>Launch fee</span><b id="pvPoolFee">…</b></div>
+            <div><span>Supply</span><b id="pvSupply">…</b></div>
+            <div><span>Graduation target</span><b id="pvThreshold">…</b></div>
+            <div><span>Trade fee</span><b id="pvFee">…</b></div>
+            <div><span>Creator share</span><b id="pvCreatorShare">…</b></div>
+            <div><span>Starting reserve</span><b>0 WETH</b></div>
+            <div><span>Liquidity at graduation</span><b>Locked</b></div>
+            <div><span>Total launch cost</span><b id="pvTotal">…</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TRADE VIEW ============ -->
+  <div class="view view-trade-pad" id="viewTrade">
+    <button class="backlink" onclick="showView('explore')">← All tokens</button>
+    <div class="tv-head">
+      <div class="tv-avatar" id="tvAvatar">G</div>
+      <div style="min-width:0">
+        <h1><span id="tvName">Token</span><span class="spill" id="tvStatusPill">…</span></h1>
+        <div class="tv-sub"><span id="tvSymLine">$TOKEN · —</span><button class="copy-btn" id="copyAddrBtn" type="button" onclick="copyTokenAddr()">Copy address</button></div>
+      </div>
+    </div>
+
+    <div class="studio">
+      <div style="display:grid;gap:16px">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+            <div><div class="stat-lab">Reserve</div><div class="stat-big" id="tvReserveBig">…</div></div>
+            <button class="btn btn-ghost btn-sm" onclick="refreshCurve(true)">Refresh</button>
+          </div>
+          <div class="kv">
+            <div><span>Price (0.001 WETH →)</span><b id="tvPriceCell">—</b></div>
+            <div><span>Progress</span><b id="tvProgCell">…</b></div>
+            <div><span>Liquidity (tokens in curve)</span><b id="tcBaseReserve">…</b></div>
+            <div><span>Status</span><b id="tcStatus">…</b></div>
+          </div>
+          <div style="margin-top:12px">
+            <div class="progress-meta"><span>Graduation progress</span><b id="tcProgLabel">…</b></div>
+            <div class="progress"><i id="tcProg" style="width:0%"></i></div>
+            <div class="progress-meta"><span>Target: <b id="tcThreshold">…</b></span><span>Reserve: <b id="tcReserve">…</b></span></div>
+          </div>
+          <details class="adv">
+            <summary>Curve details</summary>
+            <h3 id="tcTitle" style="margin-top:8px">Token</h3>
+            <label class="flabel" for="curveInput">Curve address</label>
+            <div style="display:flex;gap:8px">
+              <input type="text" class="mono-input" id="curveInput" placeholder="0x…" style="flex:1">
+              <button class="btn btn-dark btn-sm" onclick="loadCurveFromInput()">Load</button>
+            </div>
+            <div class="kv">
+              <div><span>Token</span><b id="tcTokenAddr">…</b></div>
+              <div><span>Creator</span><b id="tcCreator">…</b></div>
+              <div><span>Config ID</span><b id="tcConfig">…</b></div>
+              <div><span>Current fee</span><b id="tcFee">…</b></div>
+            </div>
+          </details>
+          <div id="poolBox" style="display:none;margin-top:10px">
+            <p class="hint" id="poolInfo"></p>
+            <button class="btn btn-lime btn-full" id="migrateBtn" style="display:none" onclick="doMigrate()">Migrate to Pool Now (migrate)</button>
+          </div>
+          <div class="log" id="tradeStateLog"></div>
+        </div>
+
+        <div class="card">
+          <div class="chart-head">
+            <div>
+              <div style="font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.05em"><span id="chartSym">TOKEN</span> / WETH</div>
+              <div class="chart-price" id="chartPrice">—</div>
+              <div class="chart-sub"><span id="chartChange">session change —</span> · <span id="chartSamples">0 samples</span></div>
+            </div>
+            <div class="tfrow" role="group" aria-label="Chart timeframe">
+              <button data-tf="5" onclick="setChartTf(5,this)">5m</button>
+              <button data-tf="15" onclick="setChartTf(15,this)">15m</button>
+              <button data-tf="60" onclick="setChartTf(60,this)">1h</button>
+              <button data-tf="0" class="on" onclick="setChartTf(0,this)">All</button>
+            </div>
+          </div>
+          <canvas id="priceChart" width="640" height="230"></canvas>
+        </div>
+      </div>
+
+      <div class="card" id="tradePanel">
+        <div class="sheet-only sheet-handle"><i></i></div>
+        <div class="sheet-only sheet-title-row">
+          <b style="font-size:16px">Trade</b>
+          <button class="icon-btn" type="button" aria-label="Close trade panel" onclick="closeSheet()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <h3 class="sheet-desktop-title">Trade</h3>
+        <div class="kv" style="margin-top:0">
+          <div><span>ETH (gas)</span><b id="myEthBal">—</b></div>
+          <div><span>WETH</span><b id="myWethBal">—</b></div>
+          <div><span>This token</span><b id="myTokenBal">—</b></div>
+          <div><span>Wallet</span><b id="myAddrShort">not connected</b></div>
+        </div>
+
+        <label class="flabel" for="wrapAmt">Wrap / Unwrap (ETH ⇄ WETH)</label>
+        <div style="display:flex;gap:8px">
+          <input type="number" id="wrapAmt" value="0.001" min="0" step="0.0005" style="flex:1">
+          <button class="btn btn-ghost btn-sm" onclick="doWrap()">Wrap →</button>
+          <button class="btn btn-ghost btn-sm" onclick="doUnwrap()">← Unwrap</button>
+        </div>
+
+        <div class="tabs" role="tablist" style="margin-top:16px">
+          <button id="tabBuy" class="on-buy" onclick="setSide('buy')">Buy</button>
+          <button id="tabSell" onclick="setSide('sell')">Sell</button>
+        </div>
+        <label class="flabel" id="amountLabel" for="amount">You Pay (WETH)</label>
+        <input type="number" id="amount" value="0.001" min="0" step="0.0005" oninput="debQuote()">
+        <div class="quick" id="quickChips">
+          <button onclick="setAmt('0.0001')">0.0001</button><button onclick="setAmt('0.0005')">0.0005</button><button onclick="setAmt('0.001')">0.001</button><button onclick="setAmt('0.01')">0.01</button><button onclick="setAmt('0.1')">0.1</button>
+        </div>
+        <div class="swap-arrow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v13M6 11l6 6 6-6"/></svg></div>
+        <div class="quote-box">
+          <div class="quote-row"><span>You receive</span><b id="qOut">—</b></div>
+          <div class="quote-row"><span>Effective price</span><b id="qAvg">—</b></div>
+          <div class="quote-row"><span>Curve fee</span><b id="qFee">—</b></div>
+          <div class="quote-row"><span>Unused</span><b id="qLeft">—</b></div>
+          <div class="quote-row"><span>Min. received (1% slippage)</span><b id="qMin">—</b></div>
+        </div>
+        <button class="btn btn-lime btn-full" style="margin-top:14px" id="tradeBtn" onclick="doTrade()">Buy Now</button>
+        <div class="log" id="tradeLog"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CLAIM VIEW ============ -->
+  <div class="view" id="viewClaim">
+    <button class="backlink" onclick="showView('explore')">← Explore</button>
+    <h1 class="page-h1">Claim fees</h1>
+    <div class="card" style="max-width:640px">
+      <div class="kv" style="margin-top:0">
+        <div><span>Claimable</span><b id="claimableAmt">— connect your wallet first</b></div>
+        <div><span>FeeVault</span><b>0x414Be4…6800</b></div>
+      </div>
+      <button class="btn btn-lime btn-full" style="margin-top:12px" id="claimBtn" onclick="doClaim()">Claim My Fees</button>
+      <div class="log" id="claimLog"></div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="frow">
+      <span class="brand" style="font-size:16px"><span class="brand-mark">Go</span> Fun</span>
+      <span>Launch &amp; trade tokens on GIWA Sepolia.</span>
+      <span style="margin-left:auto;color:var(--faint);font-size:12px">Powered by Ammora SDK</span>
+    </div>
+  </footer>
+</div>
+
+<!-- STICKY BUY/SELL BAR (mobile, trade view) -->
+<div class="sticky-bar" id="stickyBar">
+  <span class="sb-token" id="stickyToken">$TOKEN</span>
+  <button class="sb-buy" type="button" onclick="openSheet('buy')">Buy</button>
+  <button class="sb-sell" type="button" onclick="openSheet('sell')">Sell</button>
+</div>
+<div class="sheet-back" id="sheetBack" inert onclick="closeSheet()"></div>
+
+<button class="to-top" id="toTop" type="button" aria-label="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'})"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button>
+
+<div class="modal-back" id="walletModal" onclick="if(event.target===this)closeWalletModal()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="wmTitle">
+    <h3 id="wmTitle">Connect a wallet</h3>
+    <p class="sub" id="wmSub">Choose the wallet you want to use on GIWA Sepolia.</p>
+    <p class="wm-err" id="wmError" style="display:none"></p>
+    <div id="wmWcPanel" style="display:none">
+      <div style="border-top:1px solid var(--line);margin:2px 0 12px"></div>
+      <b style="font-size:15px">WalletConnect</b>
+      <p class="hint" id="wmWcStatus" style="margin:6px 0 12px;font-size:13.5px">Preparing…</p>
+      <div class="wc-spinwrap" id="wmWcSpin"><span class="wc-spin"></span></div>
+      <div class="wc-qrbox" id="wmQrBox" style="display:none"><canvas id="wmQrCanvas" width="264" height="264"></canvas></div>
+      <div id="wmWcActions" style="display:none;margin-top:12px">
+        <a class="btn btn-lime btn-full" id="wmWcOpen" href="#">Open in wallet app</a>
+        <button class="btn btn-ghost btn-full" style="margin-top:8px" type="button" onclick="copyWcUri()">Copy pairing link</button>
+        <p class="hint" style="margin-top:10px">Same phone? Tap <b>Open in wallet app</b>. Other device? Scan the QR, then approve GIWA Sepolia (91342) in your wallet.</p>
+      </div>
+      <div id="wmWcErr" style="display:none">
+        <p class="wm-err" id="wmWcErrText"></p>
+        <button class="btn btn-lime btn-full" type="button" onclick="connectWalletConnect()">Try WalletConnect again</button>
+      </div>
+      <button class="btn btn-ghost btn-full" style="margin-top:8px" type="button" onclick="wcBackToList()">← Back to wallet list</button>
+    </div>
+    <div id="wmList"></div>
+    <div id="wmNone" style="display:none">
+      <p style="font-size:13.5px;color:var(--muted);margin:0 0 10px">No browser wallet detected — use <b style="color:var(--ink)">WalletConnect QR</b> below.</p>
+      <button class="btn btn-lime btn-full" onclick="retryDetect()">Check Again</button>
+    </div>
+    <button class="btn btn-ghost btn-full" style="margin-top:8px" onclick="closeWalletModal()">Cancel</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ================= GO FUN — GAMAPAD-STYLE MOBILE UI =================
+var VIEWS = { explore: "viewExplore", create: "viewCreate", trade: "viewTrade", claim: "viewClaim" };
+var currentView = "explore";
+function showView(name){
+  if(!VIEWS[name]) name = "explore";
+  currentView = name;
+  for(var k in VIEWS){ var el = document.getElementById(VIEWS[k]); if(el) el.classList.toggle("on", k === name); }
+  document.body.classList.remove("view-explore","view-create","view-trade","view-claim");
+  document.body.classList.add("view-" + name);
+  var links = document.querySelectorAll("[data-nav]");
+  for(var i=0;i<links.length;i++) links[i].classList.toggle("on", links[i].getAttribute("data-nav") === name);
+  closeDrawer(); closeSheet();
+  window.scrollTo({ top: 0, behavior: "auto" });
+}
+function openTrade(curve){
+  showView("trade");
+  if(curve && (!window.TC || !TC || TC.curve.toLowerCase() !== String(curve).toLowerCase())) loadCurve(curve);
+  else if(curve && typeof renderCurve === "function") renderCurve();
+}
+function openDrawer(){ var d=$("drawer"); d.removeAttribute("inert"); d.setAttribute("aria-hidden","false"); d.classList.add("open"); var b=$("drawerBack"); b.removeAttribute("inert"); b.classList.add("open"); document.body.classList.add("lock"); }
+function closeDrawer(){ var d=$("drawer"); if(d){ d.classList.remove("open"); d.setAttribute("inert",""); d.setAttribute("aria-hidden","true"); } var b=$("drawerBack"); if(b){ b.classList.remove("open"); b.setAttribute("inert",""); } if(!$("searchDlg").classList.contains("open")) document.body.classList.remove("lock"); }
+function openSearch(){
+  $("searchDlg").classList.add("open"); document.body.classList.add("lock");
+  renderSearchResults();
+  setTimeout(function(){ var i=$("searchDlgInput"); if(i) i.focus(); }, 60);
+}
+function closeSearch(){ $("searchDlg").classList.remove("open"); document.body.classList.remove("lock"); }
+function renderSearchResults(){
+  var box = $("searchResults"); if(!box) return;
+  var q = (($("searchDlgInput") && $("searchDlgInput").value) || "").trim().toLowerCase();
+  var data = (typeof exploreData !== "undefined" && exploreData) ? exploreData : [];
+  var list = data.filter(function(it){
+    if(!q) return true;
+    return (it.name || "").toLowerCase().indexOf(q) >= 0 || (it.symbol || "").toLowerCase().indexOf(q) >= 0;
+  });
+  box.innerHTML = "";
+  if(!data.length){ box.innerHTML = '<p class="search-empty">Loading tokens…</p>'; return; }
+  if(!list.length){ box.innerHTML = '<p class="search-empty">No tokens match your search.</p>'; return; }
+  list.forEach(function(item){
+    var row = document.createElement("button"); row.type = "button"; row.className = "srow";
+    var av = document.createElement("span"); av.className = "sav";
+    if(item.image){ var im = document.createElement("img"); im.src = item.image; im.alt = ""; av.appendChild(im); }
+    else av.textContent = item.symbol ? String(item.symbol)[0].toUpperCase() : "T";
+    var mid = document.createElement("span"); mid.style.minWidth = "0";
+    var b = document.createElement("b"); b.textContent = item.name || "Token";
+    var s = document.createElement("span"); s.className = "ssym"; s.textContent = "$" + (item.symbol || "?");
+    mid.appendChild(b); mid.appendChild(s);
+    var val = document.createElement("span"); val.className = "sval";
+    val.textContent = fmtEth(item.reserve || 0n) + " WETH";
+    row.appendChild(av); row.appendChild(mid); row.appendChild(val);
+    row.onclick = function(){ closeSearch(); openTrade(item.curve); };
+    box.appendChild(row);
+  });
+}
+function scrollTopTokens(dir){
+  var b = $("topTokens"); if(!b) return;
+  b.scrollBy({ left: dir * Math.max(260, b.clientWidth * 0.85), behavior: "smooth" });
+}
+function openSheet(s){
+  if(typeof setSide === "function") setSide(s);
+  var p = $("tradePanel"); if(p) p.classList.add("open");
+  var bk = $("sheetBack"); if(bk){ bk.removeAttribute("inert"); bk.classList.add("open"); }
+  document.body.classList.add("lock");
+}
+function closeSheet(){
+  var p = $("tradePanel"); if(p) p.classList.remove("open");
+  var bk = $("sheetBack"); if(bk){ bk.classList.remove("open"); bk.setAttribute("inert",""); }
+  if(!$("searchDlg").classList.contains("open") && !$("drawer").classList.contains("open")) document.body.classList.remove("lock");
+}
+function copyTokenAddr(){
+  if(!window.TC || !TC) return;
+  var a = TC.token;
+  function done(){ toast("Token address copied: " + shortAddr(a)); }
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(a).then(done).catch(function(){ toast(a); }); }
+  else toast(a);
+}
+document.addEventListener("keydown", function(e){ if(e.key === "Escape"){ closeSearch(); closeDrawer(); closeSheet(); } });
+window.addEventListener("scroll", function(){
+  var t = $("toTop"); if(t) t.classList.toggle("show", window.scrollY > 600);
+}, { passive: true });
+var sdInput = document.getElementById("searchDlgInput");
+if(sdInput) sdInput.addEventListener("input", function(){
+  var d = $("searchInput"); if(d) d.value = sdInput.value;
+  renderSearchResults();
+  if(typeof renderExplore === "function"){ try{ exploreLimit = 8; renderExplore(); }catch(_){} }
+});
+</script>
+<script>
+// ================= LIVE TESTNET — Ammora V4 @ GIWA Sepolia =================
+var CHAIN_ID = 91342, CHAIN_HEX = "0x164ce";
+var RPCS = ["https://sepolia-rpc.giwa.io", "https://sepolia-rpc-flashblocks.giwa.io"];
+var REGISTRY = "0x6d043014972b87406C4757a5f2d655A24e0b0aF9";
+var FACTORY  = "0x35353a2Dab7426EcCAe6f5FB267702a542ab68fA";
+var FEEVAULT = "0x414Be4a093fDFd7292dCa95C4D6fdD3905Ee6800";
+var WETH     = "0x4200000000000000000000000000000000000006";
+var EXPLORER = "https://sepolia-explorer.giwa.io";
+var ZERO_ADDR = "0x0000000000000000000000000000000000000000";
+var STATUS_NAMES = ["Pending (waiting for activation)","Trading","ReadyToMigrate (ready to migrate)","Migrated (in pool)","PendingBlock"];
+
+var REGISTRY_FRAG = [{"inputs":[{"components":[{"internalType":"address","name":"quoteToken","type":"address"},{"internalType":"address","name":"partnerRecipient","type":"address"},{"internalType":"uint256","name":"poolCreationFee","type":"uint256"},{"internalType":"uint256","name":"totalSupply","type":"uint256"},{"internalType":"uint8","name":"tokenDecimals","type":"uint8"},{"internalType":"uint128","name":"startSqrtPrice","type":"uint128"},{"internalType":"uint16","name":"cliffFeeBps","type":"uint16"},{"internalType":"uint16","name":"creatorShareOfNonProtocolBps","type":"uint16"},{"internalType":"uint16","name":"feeNumberOfPeriods","type":"uint16"},{"internalType":"uint32","name":"feePeriodFrequency","type":"uint32"},{"internalType":"uint16","name":"feeReductionFactorBps","type":"uint16"},{"internalType":"enum FeeSchedulerMath.Mode","name":"feeSchedulerMode","type":"uint8"},{"internalType":"bool","name":"rateLimiterEnabled","type":"bool"},{"internalType":"uint16","name":"rateLimiterFeeIncrementBps","type":"uint16"},{"internalType":"uint40","name":"rateLimiterDuration","type":"uint40"},{"internalType":"uint256","name":"rateLimiterReferenceAmount","type":"uint256"},{"internalType":"bool","name":"dynamicFeeEnabled","type":"bool"},{"internalType":"uint32","name":"maxVolatilityAccumulator","type":"uint32"},{"internalType":"uint32","name":"variableFeeControl","type":"uint32"},{"internalType":"uint16","name":"dynamicFeeBinStepBps","type":"uint16"},{"internalType":"uint16","name":"dynamicFeeFilterPeriod","type":"uint16"},{"internalType":"uint16","name":"dynamicFeeDecayPeriod","type":"uint16"},{"internalType":"uint16","name":"dynamicFeeReductionFactorBps","type":"uint16"},{"internalType":"uint128","name":"dynamicFeeBinStepQ64","type":"uint128"},{"internalType":"enum ALCSegmentedPoolV4.CollectFeeMode","name":"collectFeeMode","type":"uint8"},{"internalType":"bool","name":"enableFirstSwapWithMinFee","type":"bool"},{"internalType":"uint256","name":"migrationQuoteThreshold","type":"uint256"},{"internalType":"uint256","name":"migrationBaseThreshold","type":"uint256"},{"internalType":"address","name":"leftoverReceiver","type":"address"},{"internalType":"uint16","name":"migrationQuoteFeeBps","type":"uint16"},{"internalType":"uint16","name":"creatorMigrationFeeShareBps","type":"uint16"},{"internalType":"uint16","name":"postMigrationFeeBps","type":"uint16"},{"internalType":"uint16","name":"postMigrationCompoundingFeeBps","type":"uint16"},{"internalType":"enum ARLPool.CollectFeeMode","name":"postMigrationCollectFeeMode","type":"uint8"},{"internalType":"enum ALCSegmentedPoolV4.MigrationMode","name":"migrationMode","type":"uint8"},{"internalType":"uint128","name":"postMigrationSqrtMinPrice","type":"uint128"},{"internalType":"uint128","name":"postMigrationSqrtMaxPrice","type":"uint128"},{"internalType":"uint256","name":"postMigrationLiquidity","type":"uint256"},{"components":[{"internalType":"address","name":"partner","type":"address"},{"internalType":"uint16","name":"partnerUnlockedBps","type":"uint16"},{"internalType":"uint16","name":"partnerPermanentLockedBps","type":"uint16"},{"internalType":"uint16","name":"creatorPermanentLockedBps","type":"uint16"},{"components":[{"internalType":"uint16","name":"allocationBps","type":"uint16"},{"internalType":"uint16","name":"bpsPerPeriod","type":"uint16"},{"internalType":"uint16","name":"numberOfPeriods","type":"uint16"},{"internalType":"uint32","name":"periodFrequency","type":"uint32"},{"internalType":"uint32","name":"cliffDuration","type":"uint32"}],"internalType":"struct MigrationLiquidity.VestingPlan","name":"partnerVesting","type":"tuple"},{"components":[{"internalType":"uint16","name":"allocationBps","type":"uint16"},{"internalType":"uint16","name":"bpsPerPeriod","type":"uint16"},{"internalType":"uint16","name":"numberOfPeriods","type":"uint16"},{"internalType":"uint32","name":"periodFrequency","type":"uint32"},{"internalType":"uint32","name":"cliffDuration","type":"uint32"}],"internalType":"struct MigrationLiquidity.VestingPlan","name":"creatorVesting","type":"tuple"}],"internalType":"struct MigrationLiquidity.Config","name":"liquidityDistribution","type":"tuple"},{"components":[{"internalType":"uint128","name":"cliffUnlockAmount","type":"uint128"},{"internalType":"uint128","name":"amountPerPeriod","type":"uint128"},{"internalType":"uint32","name":"numberOfPeriods","type":"uint32"},{"internalType":"uint64","name":"frequency","type":"uint64"},{"internalType":"uint64","name":"cliffDuration","type":"uint64"}],"internalType":"struct LaunchVesting.Config","name":"lockedBaseVesting","type":"tuple"},{"internalType":"uint16","name":"postMigrationFeeNumberOfPeriods","type":"uint16"},{"internalType":"uint32","name":"postMigrationFeePeriodFrequency","type":"uint32"},{"internalType":"uint16","name":"postMigrationFeeReductionFactorBps","type":"uint16"},{"internalType":"enum FeeSchedulerMath.Mode","name":"postMigrationFeeSchedulerMode","type":"uint8"},{"internalType":"uint40","name":"activationDelay","type":"uint40"},{"internalType":"enum ALCSegmentedPoolV4.ActivationType","name":"activationType","type":"uint8"}],"internalType":"struct ALCSegmentedConfigRegistryV4.Config","name":"config","type":"tuple"},{"components":[{"internalType":"uint128","name":"lowerSqrtPrice","type":"uint128"},{"internalType":"uint128","name":"upperSqrtPrice","type":"uint128"},{"internalType":"uint256","name":"liquidity","type":"uint256"}],"internalType":"struct IALCSegmentedMathModule.Segment[]","name":"curve","type":"tuple[]"},{"internalType":"address","name":"configOwner","type":"address"}],"name":"createConfig","outputs":[{"internalType":"uint256","name":"configId","type":"uint256"},{"internalType":"bytes32","name":"configHash_","type":"bytes32"}],"stateMutability":"nonpayable","type":"function"},{"inputs":[{"internalType":"uint256","name":"configId","type":"uint256"}],"name":"get","outputs":[{"components":[{"internalType":"address","name":"quoteToken","type":"address"},{"internalType":"address","name":"partnerRecipient","type":"address"},{"internalType":"uint256","name":"poolCreationFee","type":"uint256"},{"internalType":"uint256","name":"totalSupply","type":"uint256"},{"internalType":"uint8","name":"tokenDecimals","type":"uint8"},{"internalType":"uint128","name":"startSqrtPrice","type":"uint128"},{"internalType":"uint16","name":"cliffFeeBps","type":"uint16"},{"internalType":"uint16","name":"creatorShareOfNonProtocolBps","type":"uint16"},{"internalType":"uint16","name":"feeNumberOfPeriods","type":"uint16"},{"internalType":"uint32","name":"feePeriodFrequency","type":"uint32"},{"internalType":"uint16","name":"feeReductionFactorBps","type":"uint16"},{"internalType":"enum FeeSchedulerMath.Mode","name":"feeSchedulerMode","type":"uint8"},{"internalType":"bool","name":"rateLimiterEnabled","type":"bool"},{"internalType":"uint16","name":"rateLimiterFeeIncrementBps","type":"uint16"},{"internalType":"uint40","name":"rateLimiterDuration","type":"uint40"},{"internalType":"uint256","name":"rateLimiterReferenceAmount","type":"uint256"},{"internalType":"bool","name":"dynamicFeeEnabled","type":"bool"},{"internalType":"uint32","name":"maxVolatilityAccumulator","type":"uint32"},{"internalType":"uint32","name":"variableFeeControl","type":"uint32"},{"internalType":"uint16","name":"dynamicFeeBinStepBps","type":"uint16"},{"internalType":"uint16","name":"dynamicFeeFilterPeriod","type":"uint16"},{"internalType":"uint16","name":"dynamicFeeDecayPeriod","type":"uint16"},{"internalType":"uint16","name":"dynamicFeeReductionFactorBps","type":"uint16"},{"internalType":"uint128","name":"dynamicFeeBinStepQ64","type":"uint128"},{"internalType":"enum ALCSegmentedPoolV4.CollectFeeMode","name":"collectFeeMode","type":"uint8"},{"internalType":"bool","name":"enableFirstSwapWithMinFee","type":"bool"},{"internalType":"uint256","name":"migrationQuoteThreshold","type":"uint256"},{"internalType":"uint256","name":"migrationBaseThreshold","type":"uint256"},{"internalType":"address","name":"leftoverReceiver","type":"address"},{"internalType":"uint16","name":"migrationQuoteFeeBps","type":"uint16"},{"internalType":"uint16","name":"creatorMigrationFeeShareBps","type":"uint16"},{"internalType":"uint16","name":"postMigrationFeeBps","type":"uint16"},{"internalType":"uint16","name":"postMigrationCompoundingFeeBps","type":"uint16"},{"internalType":"enum ARLPool.CollectFeeMode","name":"postMigrationCollectFeeMode","type":"uint8"},{"internalType":"enum ALCSegmentedPoolV4.MigrationMode","name":"migrationMode","type":"uint8"},{"internalType":"uint128","name":"postMigrationSqrtMinPrice","type":"uint128"},{"internalType":"uint128","name":"postMigrationSqrtMaxPrice","type":"uint128"},{"internalType":"uint256","name":"postMigrationLiquidity","type":"uint256"},{"components":[{"internalType":"address","name":"partner","type":"address"},{"internalType":"uint16","name":"partnerUnlockedBps","type":"uint16"},{"internalType":"uint16","name":"partnerPermanentLockedBps","type":"uint16"},{"internalType":"uint16","name":"creatorPermanentLockedBps","type":"uint16"},{"components":[{"internalType":"uint16","name":"allocationBps","type":"uint16"},{"internalType":"uint16","name":"bpsPerPeriod","type":"uint16"},{"internalType":"uint16","name":"numberOfPeriods","type":"uint16"},{"internalType":"uint32","name":"periodFrequency","type":"uint32"},{"internalType":"uint32","name":"cliffDuration","type":"uint32"}],"internalType":"struct MigrationLiquidity.VestingPlan","name":"partnerVesting","type":"tuple"},{"components":[{"internalType":"uint16","name":"allocationBps","type":"uint16"},{"internalType":"uint16","name":"bpsPerPeriod","type":"uint16"},{"internalType":"uint16","name":"numberOfPeriods","type":"uint16"},{"internalType":"uint32","name":"periodFrequency","type":"uint32"},{"internalType":"uint32","name":"cliffDuration","type":"uint32"}],"internalType":"struct MigrationLiquidity.VestingPlan","name":"creatorVesting","type":"tuple"}],"internalType":"struct MigrationLiquidity.Config","name":"liquidityDistribution","type":"tuple"},{"components":[{"internalType":"uint128","name":"cliffUnlockAmount","type":"uint128"},{"internalType":"uint128","name":"amountPerPeriod","type":"uint128"},{"internalType":"uint32","name":"numberOfPeriods","type":"uint32"},{"internalType":"uint64","name":"frequency","type":"uint64"},{"internalType":"uint64","name":"cliffDuration","type":"uint64"}],"internalType":"struct LaunchVesting.Config","name":"lockedBaseVesting","type":"tuple"},{"internalType":"uint16","name":"postMigrationFeeNumberOfPeriods","type":"uint16"},{"internalType":"uint32","name":"postMigrationFeePeriodFrequency","type":"uint32"},{"internalType":"uint16","name":"postMigrationFeeReductionFactorBps","type":"uint16"},{"internalType":"enum FeeSchedulerMath.Mode","name":"postMigrationFeeSchedulerMode","type":"uint8"},{"internalType":"uint40","name":"activationDelay","type":"uint40"},{"internalType":"enum ALCSegmentedPoolV4.ActivationType","name":"activationType","type":"uint8"}],"internalType":"struct ALCSegmentedConfigRegistryV4.Config","name":"config","type":"tuple"}],"stateMutability":"view","type":"function"},{"inputs":[{"internalType":"uint256","name":"configId","type":"uint256"}],"name":"getCurve","outputs":[{"components":[{"internalType":"uint128","name":"lowerSqrtPrice","type":"uint128"},{"internalType":"uint128","name":"upperSqrtPrice","type":"uint128"},{"internalType":"uint256","name":"liquidity","type":"uint256"}],"internalType":"struct IALCSegmentedMathModule.Segment[]","name":"curve","type":"tuple[]"}],"stateMutability":"view","type":"function"}];
+var EVENTS_FRAG = [{"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"token","type":"address"},{"indexed":true,"internalType":"address","name":"curve","type":"address"},{"indexed":true,"internalType":"address","name":"creator","type":"address"},{"indexed":false,"internalType":"uint256","name":"configId","type":"uint256"},{"indexed":false,"internalType":"bytes32","name":"configHash","type":"bytes32"},{"indexed":false,"internalType":"uint16","name":"protocolVersion","type":"uint16"},{"indexed":false,"internalType":"string","name":"metadataURI","type":"string"}],"name":"LaunchCreated","type":"event"},{"anonymous":false,"inputs":[{"indexed":true,"internalType":"uint256","name":"configId","type":"uint256"},{"indexed":true,"internalType":"bytes32","name":"configHash","type":"bytes32"},{"indexed":true,"internalType":"address","name":"owner","type":"address"},{"indexed":false,"internalType":"address","name":"feeClaimer","type":"address"},{"indexed":false,"internalType":"address","name":"quoteToken","type":"address"},{"indexed":false,"internalType":"uint64","name":"createdAtBlock","type":"uint64"},{"indexed":false,"internalType":"bytes32","name":"feePolicyVersion","type":"bytes32"}],"name":"ConfigCreatedV4","type":"event"}];
+var LAUNCH_EVENT_FRAG = EVENTS_FRAG.filter(function(e){return e.name==="LaunchCreated";});
+var CONFIG_EVENT_FRAG = EVENTS_FRAG.filter(function(e){return e.name==="ConfigCreatedV4";});
+
+var ERC20_ABI = [
+  "function name() view returns (string)",
+  "function symbol() view returns (string)",
+  "function decimals() view returns (uint8)",
+  "function totalSupply() view returns (uint256)",
+  "function balanceOf(address) view returns (uint256)",
+  "function allowance(address,address) view returns (uint256)",
+  "function approve(address,uint256) returns (bool)"
+];
+var WETH_ABI = ERC20_ABI.concat([
+  "function deposit() payable",
+  "function withdraw(uint256)"
+]);
+var REGISTRY_ABI = REGISTRY_FRAG.concat(CONFIG_EVENT_FRAG).concat([
+  "function nextConfigId() view returns (uint256)",
+  "function enabled(uint256) view returns (bool)",
+  "function configHash(uint256) view returns (bytes32)",
+  "function getIdentity(uint256 configId) view returns (tuple(address owner, address feeClaimer, uint64 createdAtBlock) identity)"
+]);
+var FACTORY_ABI = LAUNCH_EVENT_FRAG.concat([
+  "function createLaunch(string name, string symbol, string metadataURI, uint256 configId) payable returns (address token, address curve)",
+  "function curveForToken(address) view returns (address)",
+  "function tokenForCurve(address) view returns (address)",
+  "function feeVault() view returns (address)"
+]);
+var CURVE_ABI = [
+  "function baseToken() view returns (address)",
+  "function quoteToken() view returns (address)",
+  "function configId() view returns (uint256)",
+  "function creator() view returns (address)",
+  "function status() view returns (uint8)",
+  "function sqrtPrice() view returns (uint128)",
+  "function baseReserve() view returns (uint256)",
+  "function quoteReserve() view returns (uint256)",
+  "function migrationQuoteThreshold() view returns (uint256)",
+  "function currentFeeBps() view returns (uint16)",
+  "function canonicalPool() view returns (address)",
+  "function quoteExactInput(uint256 includedAmountIn, bool baseForQuote) view returns (tuple(uint256 amountIn, uint256 amountOut, uint256 amountLeft, uint128 nextSqrtPrice) result, uint256 fee)",
+  "function swapExactInput(uint256 includedAmountIn, uint256 minimumAmountOut, bool baseForQuote, bool allowPartialFill, address recipient, uint256 deadline) returns (tuple(uint256 amountIn, uint256 amountOut, uint256 amountLeft, uint128 nextSqrtPrice) result)",
+  "function migrate() returns (address pool)"
+];
+var FEEVAULT_ABI = [
+  "function claimable(address,address) view returns (uint256)",
+  "function claim(address token, address recipient) returns (uint256)"
+];
+
+// ---------- state ----------
+var R = null;              // read-side bundle {provider, registry, factory, feevault, weth}
+var rpcIdx = 0;
+var browserProvider = null, signer = null, walletAddr = null;
+var selConfigId = 174, selConfig = null, cloneMode = false;
+var TC = null;             // trade curve state
+var side = "buy";
+var lastQuote = null;
+// The old built-in GOFUN launch was removed from the site (its image never
+// rendered) — it is filtered out everywhere, including saved local launches.
+var BANNED_TOKENS = { "0x3f26967c5565b81d7cfbd7e9eeca3d7b58e00439": 1 };
+var BANNED_CURVES = { "0x94ecd66f897f36f38f6b421d1c935b149d814112": 1 };
+function isBannedPair(token, curve){
+  return !!(BANNED_TOKENS[String(token || "").toLowerCase()] || BANNED_CURVES[String(curve || "").toLowerCase()]);
+}
+var OWN_LAUNCHES_KEY = "gofun-own-launches";
+var heroCurveAddr = null; // set to the first of this site's own launches, if any
+function isAddrStr(a){ return typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a); }
+function ownLaunches(){
+  // Only tokens launched from this site are ever shown (saved at launch time).
+  var list = [];
+  var seen = {};
+  try{
+    var raw = localStorage.getItem(OWN_LAUNCHES_KEY);
+    var saved = raw ? JSON.parse(raw) : [];
+    if(Array.isArray(saved)){
+      saved.forEach(function(e){
+        if(!e || !isAddrStr(e.token) || !isAddrStr(e.curve)) return;
+        if(isBannedPair(e.token, e.curve)) return;
+        var k = e.curve.toLowerCase();
+        if(seen[k]) return; seen[k] = 1;
+        list.push({ name: e.name || "", symbol: e.symbol || "", token: e.token, curve: e.curve, configId: e.configId || "", desc: e.desc || "", image: (typeof e.image === "string" && e.image.indexOf("data:image/") === 0) ? e.image : "" });
+      });
+    }
+  }catch(e){}
+  return list;
+}
+function isAllowedPair(token, curve){
+  if(!isAddrStr(token) || !isAddrStr(curve)) return false;
+  if(isBannedPair(token, curve)) return false;
+  var list = ownLaunches();
+  for(var i=0;i<list.length;i++){
+    if(list[i].token.toLowerCase() === token.toLowerCase() && list[i].curve.toLowerCase() === curve.toLowerCase()) return true;
+  }
+  return false;
+}
+function isAllowedCurve(curve){
+  if(!isAddrStr(curve)) return false;
+  var list = ownLaunches();
+  for(var i=0;i<list.length;i++){ if(list[i].curve.toLowerCase() === curve.toLowerCase()) return true; }
+  return false;
+}
+function rememberOwnLaunch(entry){
+  if(!entry || !isAddrStr(entry.token) || !isAddrStr(entry.curve)) return;
+  try{
+    var raw = localStorage.getItem(OWN_LAUNCHES_KEY);
+    var saved = raw ? JSON.parse(raw) : [];
+    if(!Array.isArray(saved)) saved = [];
+    var k = entry.curve.toLowerCase();
+    saved = saved.filter(function(e){ return !e || String(e.curve || "").toLowerCase() !== k; });
+    saved.push({ name: entry.name || "", symbol: entry.symbol || "", token: entry.token, curve: entry.curve, configId: entry.configId || "", desc: entry.desc || "", image: (typeof entry.image === "string" && entry.image.indexOf("data:image/") === 0) ? entry.image : "" });
+    localStorage.setItem(OWN_LAUNCHES_KEY, JSON.stringify(saved));
+  }catch(e){}
+}
+var quoteTimer = null, busy = false;
+
+// ---------- wallet provider discovery (EIP-6963 + legacy injected) ----------
+var announcedProviders = [];
+window.addEventListener("eip6963:announceProvider", function(ev){
+  try{
+    var d = ev.detail;
+    if(d && d.provider && !announcedProviders.some(function(p){ return p.provider === d.provider; })){
+      announcedProviders.push({ info: d.info || {}, provider: d.provider });
+    }
+  }catch(_){}
+});
+try{ window.dispatchEvent(new Event("eip6963:requestProvider")); }catch(_){}
+var activeProvider = null;
+var WALLET_CHOICE_KEY = "gofun-wallet-choice";
+var WALLET_DISCONNECTED_KEY = "gofun-wallet-disconnected";
+var connectedWalletId = null;
+var providerListenersBound = null;
+function walletIdFor(name, rdns){
+  var s = String(rdns || name || "browser").toLowerCase();
+  if(s.indexOf("metamask") >= 0) return "metamask";
+  if(s.indexOf("rabby") >= 0) return "rabby";
+  if(s.indexOf("coinbase") >= 0) return "coinbase";
+  if(s.indexOf("trust") >= 0) return "trust";
+  if(s.indexOf("okx") >= 0 || s.indexOf("okex") >= 0) return "okx";
+  if(s.indexOf("rainbow") >= 0) return "rainbow";
+  return s.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "browser";
+}
+function detectProviders(){
+  var out = [], seen = [];
+  function push(provider, name, icon, rdns){
+    if(!provider || seen.indexOf(provider) >= 0) return;
+    seen.push(provider);
+    var nm = name || "Browser wallet";
+    out.push({ provider: provider, name: nm, icon: icon || null, rdns: rdns || "", id: walletIdFor(nm, rdns) });
+  }
+  announcedProviders.forEach(function(p){ push(p.provider, p.info.name, p.info.icon, p.info.rdns); });
+  function guessName(p){
+    if(p.isMetaMask) return "MetaMask";
+    if(p.isRabby) return "Rabby Wallet";
+    if(p.isCoinbaseWallet) return "Coinbase Wallet";
+    if(p.isTrust || p.isTrustWallet) return "Trust Wallet";
+    if(p.isOkxWallet || p.isOKEx) return "OKX Wallet";
+    if(p.isRainbow) return "Rainbow";
+    return "Browser wallet";
+  }
+  // Extra injected globals some wallets expose alongside window.ethereum
+  try{ if(window.okxwallet) push(window.okxwallet, "OKX Wallet", null, "com.okex.wallet"); }catch(_){}
+  try{ if(window.rabby) push(window.rabby, "Rabby Wallet", null, "io.rabby"); }catch(_){}
+  if(window.ethereum){
+    if(Array.isArray(window.ethereum.providers)){
+      window.ethereum.providers.forEach(function(p){ push(p, guessName(p)); });
+    }
+    push(window.ethereum, guessName(window.ethereum));
+  }
+  return out;
+}
+
+function makeRead(url){
+  var net = new ethers.Network("GIWA Sepolia", CHAIN_ID);
+  var p = new ethers.JsonRpcProvider(url, net, { staticNetwork: true });
+  return {
+    provider: p,
+    registry: new ethers.Contract(REGISTRY, REGISTRY_ABI, p),
+    factory: new ethers.Contract(FACTORY, FACTORY_ABI, p),
+    feevault: new ethers.Contract(FEEVAULT, FEEVAULT_ABI, p),
+    weth: new ethers.Contract(WETH, WETH_ABI, p),
+    curve: function(a){ return new ethers.Contract(a, CURVE_ABI, p); },
+    erc20: function(a){ return new ethers.Contract(a, ERC20_ABI, p); }
+  };
+}
+function signerContracts(){
+  return {
+    registry: new ethers.Contract(REGISTRY, REGISTRY_ABI, signer),
+    factory: new ethers.Contract(FACTORY, FACTORY_ABI, signer),
+    feevault: new ethers.Contract(FEEVAULT, FEEVAULT_ABI, signer),
+    weth: new ethers.Contract(WETH, WETH_ABI, signer),
+    curve: function(a){ return new ethers.Contract(a, CURVE_ABI, signer); },
+    erc20: function(a){ return new ethers.Contract(a, ERC20_ABI, signer); }
+  };
+}
+
+// ---------- helpers ----------
+function $(id){ return document.getElementById(id); }
+function shortAddr(a){ if(!a) return "—"; return a.slice(0,6)+"…"+a.slice(-4); }
+function fmtUnits(v, dec, maxFrac){
+  try{
+    var s = ethers.formatUnits(v, dec);
+    var parts = s.split(".");
+    var whole = Number(parts[0]).toLocaleString("en-US");
+    if(maxFrac === 0 || !parts[1]) return whole;
+    var frac = parts[1].replace(/0+$/,"");
+    if(!frac) return whole;
+    return whole + "." + frac.slice(0, maxFrac == null ? 6 : maxFrac);
+  }catch(e){ return String(v); }
+}
+function fmtEth(v){ return fmtUnits(v, 18, 6); }
+function pct(part, whole){
+  if(!whole || whole === 0n) return 0;
+  return Number(part * 10000n / whole) / 100;
+}
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  setTimeout(function(){ t.classList.remove("show"); }, 3600);
+}
+function logTo(id, msg){
+  var el = $(id); if(!el) return;
+  el.classList.add("show");
+  var time = new Date().toLocaleTimeString("en-US");
+  el.innerHTML += "[" + time + "] " + msg + "\n";
+  el.scrollTop = el.scrollHeight;
+}
+function txLink(hash){ return '<a href="' + EXPLORER + '/tx/' + hash + '" target="_blank" rel="noopener">' + hash.slice(0,10) + '…' + hash.slice(-6) + ' ↗</a>'; }
+function addrLink(a){ return '<a class="xlink" href="' + EXPLORER + '/address/' + a + '" target="_blank" rel="noopener">' + shortAddr(a) + '</a>'; }
+function errMsg(e){
+  if(!e) return "unknown error";
+  var m = e.shortMessage || e.reason || e.message || String(e);
+  if(e.code === 4001 || /user rejected|denied/i.test(m)) return "transaction rejected in your wallet";
+  if(/insufficient funds/i.test(m)) return "insufficient ETH balance for gas/fees";
+  return String(m).slice(0, 240);
+}
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+async function retry(fn, tries){
+  var last;
+  for(var i=0;i<(tries||3);i++){
+    try{ return await fn(); }catch(e){ last=e; await sleep(900*(i+1)); }
+  }
+  throw last;
+}
+
+// ---------- wallet ----------
+async function toggleWallet(){
+  if(walletAddr){ disconnectWallet(); return; }
+  await connectWallet();
+}
+async function disconnectWallet(skipProviderCall){
+  var prov = activeProvider;
+  var wasWc = (connectedWalletId === "walletconnect") || (prov && prov === wcProviderInstance);
+  walletAddr = null; signer = null; browserProvider = null; activeProvider = null; connectedWalletId = null; providerListenersBound = null;
+  try{ sessionStorage.removeItem(WALLET_CHOICE_KEY); }catch(_){}
+  try{ sessionStorage.setItem(WALLET_DISCONNECTED_KEY, "1"); }catch(_){}
+  var b = $("walletBtn"); if(b){ b.textContent = "Connect"; b.className = "btn btn-lime btn-sm"; }
+  var pill = $("balPill"); if(pill) pill.style.display = "none";
+  var ma = $("myAddrShort"); if(ma) ma.textContent = "not connected";
+  var e1 = $("myEthBal"); if(e1) e1.textContent = "—";
+  var e2 = $("myWethBal"); if(e2) e2.textContent = "—";
+  var e3 = $("myTokenBal"); if(e3) e3.textContent = "—";
+  var cl = $("claimableAmt"); if(cl) cl.textContent = "— connect your wallet first";
+  var cb = $("claimBtn"); if(cb){ cb.disabled = false; cb.textContent = "Claim My Fees"; }
+  if(!skipProviderCall && wasWc && prov && typeof prov.disconnect === "function"){
+    try{ await prov.disconnect(); }catch(_){}
+  }
+  if(wasWc) wcProviderInstance = null;
+  toast("Wallet disconnected. Reconnect whenever you are ready.");
+}
+function openWalletModal(){
+  var list = detectProviders();
+  var wmList = $("wmList"), wmNone = $("wmNone");
+  wmList.innerHTML = "";
+  wmList.style.display = "";
+  wmNone.style.display = "none";
+  var wp = $("wmWcPanel"); if(wp) wp.style.display = "none";
+  hideWmError();
+  $("wmSub").textContent = "GIWA Sepolia · Chain 91342";
+  if(list.length){
+    var detHead = document.createElement("div");
+    detHead.style.cssText = "font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:2px 0 8px";
+    detHead.textContent = "Detected in this browser";
+    wmList.appendChild(detHead);
+    list.forEach(function(item){
+      var btn = document.createElement("button");
+      btn.className = "wrow"; btn.type = "button";
+      if(item.icon){
+        var img = document.createElement("img"); img.src = item.icon; img.alt = "";
+        btn.appendChild(img);
+      } else {
+        var ic = document.createElement("span"); ic.className = "wic"; ic.textContent = item.name.slice(0,2).toUpperCase();
+        btn.appendChild(ic);
+      }
+      var label = document.createElement("span"); label.textContent = item.name;
+      btn.appendChild(label);
+      var tg = document.createElement("span"); tg.className = "wtag"; tg.textContent = "Detected";
+      btn.appendChild(tg);
+      btn.onclick = function(){ hideWmError(); connectWithProvider(item.provider, item.id); };
+      wmList.appendChild(btn);
+    });
+  } else {
+    wmNone.style.display = "";
+  }
+  var sep = document.createElement("div");
+  sep.style.cssText = "border-top:1px solid var(--line);margin:12px 0 10px;padding-top:12px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)";
+  sep.textContent = "WalletConnect — any mobile wallet";
+  wmList.appendChild(sep);
+  var wc = document.createElement("button");
+  wc.className = "wrow"; wc.type = "button";
+  var wcIc = document.createElement("span"); wcIc.className = "wic"; wcIc.textContent = "WC";
+  var wcWrap = document.createElement("span");
+  var wcLb = document.createElement("span"); wcLb.textContent = "WalletConnect";
+  var wcSub = document.createElement("span"); wcSub.style.cssText = "display:block;font-size:12px;font-weight:600;color:var(--faint)"; wcSub.textContent = WC_PROJECT_ID ? "Scan the QR code with your wallet app" : "Not configured on this deployment";
+  wcWrap.appendChild(wcLb); wcWrap.appendChild(wcSub);
+  var wcTg = document.createElement("span"); wcTg.className = "wtag"; wcTg.textContent = "QR code";
+  wc.appendChild(wcIc); wc.appendChild(wcWrap); wc.appendChild(wcTg);
+  wc.onclick = function(){ connectWalletConnect(); };
+  wmList.appendChild(wc);
+  var wnote = document.createElement("p");
+  wnote.id = "wmWcNote"; wnote.className = "hint"; wnote.style.display = WC_PROJECT_ID ? "none" : "";
+  wnote.textContent = "WalletConnect is not configured on this deployment.";
+  wmList.appendChild(wnote);
+  $("walletModal").classList.add("open");
+}
+function closeWalletModal(){ $("walletModal").classList.remove("open"); }
+function retryDetect(){
+  try{ window.dispatchEvent(new Event("eip6963:requestProvider")); }catch(_){}
+  setTimeout(openWalletModal, 400);
+}
+async function connectWallet(){
+  if(typeof ethers === "undefined"){ toast("Failed to load the ethers library — check your connection and refresh."); return; }
+  try{ window.dispatchEvent(new Event("eip6963:requestProvider")); }catch(_){}
+  await sleep(250);
+  // Always show the chooser so WalletConnect QR is reachable even when exactly
+  // one injected wallet exists — silently auto-picking it hid the QR option before.
+  openWalletModal();
+}
+async function ensureGiwaChain(eth){
+  var chainHex = null;
+  try{ chainHex = await eth.request({ method: "eth_chainId" }); }catch(_){}
+  if(chainHex && parseInt(chainHex, 16) === CHAIN_ID) return;
+  try{
+    await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_HEX }] });
+  }catch(swErr){
+    if(swErr && (swErr.code === 4902 || /unrecognized chain|not added|unknown chain/i.test(String(swErr.message || "")))){
+      await eth.request({ method: "wallet_addEthereumChain", params: [{
+        chainId: CHAIN_HEX, chainName: "GIWA Sepolia",
+        nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+        rpcUrls: ["https://sepolia-rpc.giwa.io"],
+        blockExplorerUrls: ["https://sepolia-explorer.giwa.io"]
+      }]});
+      // Some wallets need an explicit switch after adding.
+      try{
+        var after = await eth.request({ method: "eth_chainId" });
+        if(parseInt(after, 16) !== CHAIN_ID){
+          await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_HEX }] });
+        }
+      }catch(_){}
+    } else { throw swErr; }
+  }
+}
+async function connectWithProvider(eth, walletId, opts){
+  opts = opts || {};
+  if(!eth){ openWalletModal(); return; }
+  var btn = $("walletBtn");
+  try{
+    if(btn && !opts.silent){ btn.textContent = "Connecting…"; btn.disabled = true; }
+    activeProvider = eth;
+    var accounts = null;
+    if(walletId === "walletconnect" && typeof eth.enable === "function" && !opts.silent){
+      // WalletConnect provider: enable() returns accounts and reuses the QR session.
+      // connectWalletConnect() already called connect(), so this is normally instant.
+      try{ accounts = await eth.enable(); }catch(_){ accounts = null; }
+    }
+    if(!accounts || !accounts.length){
+      if(opts.silent){
+        accounts = await eth.request({ method: "eth_accounts" });
+        if(!accounts || !accounts.length) throw new Error("No account was returned by the wallet. Unlock it and try again.");
+      } else {
+        accounts = await eth.request({ method: "eth_requestAccounts" });
+      }
+    }
+    if(!accounts || !accounts.length) throw new Error("No account was returned by the wallet. Unlock it and try again.");
+    await ensureGiwaChain(eth);
+    browserProvider = new ethers.BrowserProvider(eth);
+    signer = await browserProvider.getSigner();
+    walletAddr = await signer.getAddress();
+    connectedWalletId = walletId || "browser";
+    try{ sessionStorage.setItem(WALLET_CHOICE_KEY, connectedWalletId); }catch(_){}
+    try{ sessionStorage.removeItem(WALLET_DISCONNECTED_KEY); }catch(_){}
+    var b = $("walletBtn");
+    b.innerHTML = "";
+    var dotEl = document.createElement("span"); dotEl.className = "dot"; dotEl.style.width = "8px"; dotEl.style.height = "8px";
+    var addrEl = document.createElement("span"); addrEl.className = "wallet-addr"; addrEl.textContent = shortAddr(walletAddr);
+    b.appendChild(dotEl); b.appendChild(addrEl);
+    b.className = "btn btn-ghost btn-sm"; b.disabled = false;
+    b.title = "Connected: " + walletAddr + " — tap to disconnect";
+    $("myAddrShort").textContent = shortAddr(walletAddr);
+    closeWalletModal();
+    if(!opts.silent) toast("Wallet connected: " + shortAddr(walletAddr) + " on GIWA Sepolia.");
+    if(eth.on && providerListenersBound !== eth){
+      providerListenersBound = eth;
+      try{
+        eth.on("accountsChanged", function(accts){
+          if(activeProvider !== eth) return;
+          if(!accts || !accts.length){ disconnectWallet(true); }
+          else { disconnectWallet(true); toast("Wallet account changed — please reconnect to continue."); }
+        });
+        eth.on("chainChanged", function(cid){
+          if(activeProvider !== eth) return;
+          if(parseInt(cid, 16) !== CHAIN_ID){ toast("Network changed away from GIWA Sepolia. Switch back to chain 91342 to keep trading."); }
+        });
+        eth.on("disconnect", function(){ if(activeProvider === eth) disconnectWallet(true); });
+      }catch(_){}
+    }
+    await refreshBalances();
+    await refreshClaimable();
+  }catch(e){
+    activeProvider = null;
+    if(btn){ btn.textContent = walletAddr ? btn.textContent : "Connect"; btn.disabled = false; if(!walletAddr) btn.className = "btn btn-lime btn-sm"; }
+    if(!opts.silent){
+      var wmsg = walletErrorMessage(e);
+      if($("walletModal").classList.contains("open")) showWmError("Connection failed: " + wmsg);
+      toast("Connection failed: " + wmsg);
+    }
+    else { try{ sessionStorage.removeItem(WALLET_CHOICE_KEY); }catch(_){} }
+  }
+}
+async function requireWallet(){
+  if(walletAddr && signer) return true;
+  await connectWallet();
+  return !!(walletAddr && signer);
+}
+async function refreshBalances(){
+  if(!walletAddr) return;
+  try{
+    var ethBal = await retry(function(){ return R.provider.getBalance(walletAddr); }, 2);
+    var wethBal = await retry(function(){ return R.weth.balanceOf(walletAddr); }, 2);
+    $("myEthBal").textContent = fmtEth(ethBal) + " ETH";
+    $("myWethBal").textContent = fmtEth(wethBal) + " WETH";
+    $("balText").textContent = fmtEth(ethBal) + " ETH • " + fmtEth(wethBal) + " WETH";
+    $("balPill").style.display = "";
+    if(TC){
+      var tb = await retry(function(){ return R.erc20(TC.token).balanceOf(walletAddr); }, 2);
+      $("myTokenBal").textContent = fmtUnits(tb, TC.decimals, 4) + " " + TC.symbol;
+    }
+  }catch(e){ /* RPC busy — balances will be retried on the next refresh */ }
+}
+async function refreshClaimable(){
+  if(!walletAddr){ return; }
+  try{
+    var amt = await retry(function(){ return R.feevault.claimable(WETH, walletAddr); }, 2);
+    $("claimableAmt").textContent = fmtEth(amt) + " WETH";
+    $("claimBtn").disabled = (amt === 0n);
+    if(amt === 0n) $("claimBtn").textContent = "Claim My Fees (no fees yet)";
+    else $("claimBtn").textContent = "Claim " + fmtEth(amt) + " WETH";
+  }catch(e){
+    $("claimableAmt").textContent = "failed to read (RPC busy)";
+  }
+}
+
+// ---------- config ----------
+// Launches always use Config #174 (public) automatically — there is no
+// config selector in the UI.
+var DEFAULT_CONFIG_ID = 174;
+function currentCfgMode(){ cloneMode = false; return DEFAULT_CONFIG_ID; }
+async function onCfgMode(){ selConfigId = DEFAULT_CONFIG_ID; await loadConfig(DEFAULT_CONFIG_ID); }
+async function loadConfig(id){
+  try{
+    var cfg = await retry(function(){ return R.registry.get(id); });
+    selConfig = cfg;
+    selConfigId = id;
+    syncPreview();
+  }catch(e){
+    selConfig = null;
+  }
+}
+
+// ---------- launch ----------
+var tokenImageData = null;     // compressed version embedded in the on-chain metadata URI
+var tokenImageOriginal = null; // full-resolution upload, used for all on-screen previews
+function buildMetadataURI(){
+  var obj = {
+    name: ($("tName").value || "Token").trim(),
+    symbol: ($("tSym").value || "TKN").trim().toUpperCase(),
+    description: ($("tDesc").value || "").trim().slice(0, 400)
+  };
+  var lw = ($("linkWeb").value || "").trim(), lx = ($("linkX").value || "").trim(), lt = ($("linkTg").value || "").trim();
+  if(lw) obj.website = lw.slice(0, 120);
+  if(lx) obj.twitter = lx.slice(0, 120);
+  if(lt) obj.telegram = lt.slice(0, 120);
+  if(tokenImageData) obj.image = tokenImageData;
+  return "data:application/json," + encodeURIComponent(JSON.stringify(obj));
+}
+function handleImageFile(input){
+  var f = input.files && input.files[0];
+  if(!f) return;
+  if(f.type.indexOf("image/") !== 0){ toast("That file is not an image."); return; }
+  $("imgStatus").textContent = "Processing image…";
+  var reader = new FileReader();
+  reader.onload = function(){
+    // Keep the untouched original for previews so they never look pixelated;
+    // only the metadata copy is compressed to fit the on-chain size limit.
+    tokenImageOriginal = reader.result;
+    tokenImageData = null;
+    showImageThumb();
+    syncPreview();
+    var img = new Image();
+    img.onload = function(){ compressTokenImage(img); };
+    img.onerror = function(){ $("imgStatus").textContent = "Could not read that image — try a different file."; };
+    img.src = reader.result;
+  };
+  reader.onerror = function(){ $("imgStatus").textContent = "Could not read that file — try again."; };
+  reader.readAsDataURL(f);
+}
+function showImageThumb(){
+  var src = tokenImageOriginal || tokenImageData;
+  if(!src) return;
+  var thumb = $("imgThumb");
+  thumb.textContent = "";
+  var im = document.createElement("img"); im.src = src; im.alt = "Token image preview";
+  thumb.appendChild(im);
+  $("imgRemove").style.display = "";
+}
+// Center-crop to a square, then downscale in halving steps with high-quality
+// smoothing so large photos shrink cleanly instead of aliasing into blocks.
+function squareCanvasHQ(img, s){
+  var side = Math.min(img.width, img.height);
+  var sx = (img.width - side) / 2, sy = (img.height - side) / 2;
+  var cur = document.createElement("canvas");
+  cur.width = side; cur.height = side;
+  var cctx = cur.getContext("2d");
+  cctx.imageSmoothingEnabled = true; cctx.imageSmoothingQuality = "high";
+  cctx.drawImage(img, sx, sy, side, side, 0, 0, side, side);
+  while(cur.width > s * 2){
+    var nxt = document.createElement("canvas");
+    nxt.width = Math.max(s, Math.floor(cur.width / 2)); nxt.height = nxt.width;
+    var nctx = nxt.getContext("2d");
+    nctx.imageSmoothingEnabled = true; nctx.imageSmoothingQuality = "high";
+    nctx.drawImage(cur, 0, 0, nxt.width, nxt.height);
+    cur = nxt;
+  }
+  if(cur.width !== s){
+    var fin = document.createElement("canvas");
+    fin.width = s; fin.height = s;
+    var fctx = fin.getContext("2d");
+    fctx.imageSmoothingEnabled = true; fctx.imageSmoothingQuality = "high";
+    fctx.drawImage(cur, 0, 0, s, s);
+    cur = fin;
+  }
+  return cur;
+}
+function tryEncode(canvas, type, quality, budget){
+  var url = "";
+  try{ url = canvas.toDataURL(type, quality); }catch(e){ return null; }
+  if(url.indexOf("data:" + type) !== 0) return null;
+  return url.length <= budget ? url : null;
+}
+function compressTokenImage(img){
+  // The whole metadata URI must stay within the 2,048-character on-chain limit.
+  // Try the largest squares first at high quality and keep the best result that
+  // fits, instead of dropping straight to a tiny, blocky image.
+  var budget = 2048 - buildMetadataURI().length - 30; // room for ,"image":"…"
+  var best = null;
+  var sizes = [512, 384, 320, 256, 192, 160, 128];
+  var attempts = [["image/webp", 0.92], ["image/webp", 0.88], ["image/webp", 0.85], ["image/jpeg", 0.88], ["image/jpeg", 0.85]];
+  for(var i=0;i<sizes.length && !best;i++){
+    var canvas = squareCanvasHQ(img, sizes[i]);
+    for(var a=0;a<attempts.length && !best;a++){
+      best = tryEncode(canvas, attempts[a][0], attempts[a][1], budget);
+    }
+  }
+  if(!best){
+    // Last resort so a usable image still fits: smaller squares, lower quality.
+    var small = [96, 64, 48, 32];
+    var tries = [["image/webp", 0.8], ["image/jpeg", 0.8], ["image/webp", 0.7], ["image/jpeg", 0.7]];
+    for(var j=0;j<small.length && !best;j++){
+      var c2 = squareCanvasHQ(img, small[j]);
+      for(var b=0;b<tries.length && !best;b++){
+        best = tryEncode(c2, tries[b][0], tries[b][1], budget);
+      }
+    }
+  }
+  if(best){
+    tokenImageData = best;
+    showImageThumb();
+    $("imgStatus").textContent = "Image ready.";
+    syncPreview();
+  } else {
+    tokenImageData = null;
+    $("imgStatus").textContent = "Image too detailed for on-chain metadata — try a simpler image or shorten the description.";
+    toast("Image too large for on-chain metadata.");
+  }
+}
+function clearImage(){
+  tokenImageData = null;
+  tokenImageOriginal = null;
+  var inp = $("tImage"); if(inp) inp.value = "";
+  $("imgThumb").textContent = "IMG";
+  $("imgStatus").textContent = "PNG, JPG, GIF or WebP";
+  $("imgRemove").style.display = "none";
+  syncPreview();
+}
+function syncPreview(){
+  var name = $("tName").value || "Your token";
+  var sym = ($("tSym").value || "TICKER").toUpperCase();
+  $("pvName").textContent = name;
+  $("pvSym").textContent = "$" + sym;
+  var pvA = $("pvAvatar");
+  var pvSrc = tokenImageOriginal || tokenImageData;
+  if(pvSrc){
+    pvA.textContent = "";
+    var pvImg = document.createElement("img"); pvImg.src = pvSrc; pvImg.alt = "";
+    pvA.appendChild(pvImg);
+  } else {
+    pvA.textContent = (name.trim()[0] || "T").toUpperCase();
+  }
+  $("pvDesc").textContent = $("tDesc").value;
+  var nc=$("nameCount"); if(nc) nc.textContent=(($("tName").value||"").length)+" / 48";
+  var sc2=$("symCount"); if(sc2) sc2.textContent=(($("tSym").value||"").length)+" / 12";
+  var dc=$("descCount"); if(dc) dc.textContent=(($("tDesc").value||"").length)+" / 400";
+  if(selConfig){
+    $("pvPoolFee").textContent = fmtEth(selConfig.poolCreationFee) + " ETH";
+    $("pvSupply").textContent = fmtUnits(selConfig.totalSupply, Number(selConfig.tokenDecimals), 0) + " " + sym;
+    $("pvThreshold").textContent = fmtEth(selConfig.migrationQuoteThreshold) + " WETH";
+    $("pvFee").textContent = (Number(selConfig.cliffFeeBps)/100).toLocaleString("en-US") + "%";
+    $("pvCreatorShare").textContent = (Number(selConfig.creatorShareOfNonProtocolBps)/100).toLocaleString("en-US") + "%";
+    $("pvTotal").textContent = fmtEth(selConfig.poolCreationFee) + " ETH + gas";
+  }
+}
+async function doLaunch(){
+  if(busy) return;
+  if(!(await requireWallet())){ toast("Connect your wallet first to sign the launch."); return; }
+  if(!selConfig){ toast("Launch details are still loading — wait a moment and try again."); return; }
+  var enabled = await retry(function(){ return R.registry.enabled(selConfigId); }).catch(function(){ return true; });
+  if(!enabled){ toast("Launching is currently unavailable — please try again later."); return; }
+  var name = ($("tName").value || "").trim();
+  var sym = ($("tSym").value || "").trim().toUpperCase();
+  if(!name || !sym){ toast("Fill in the token name & symbol first."); return; }
+  var uri = buildMetadataURI();
+  if(uri.length > 2048){ toast("Metadata URI too long (" + uri.length + " > 2048) — shorten the description."); return; }
+  busy = true; $("launchBtn").disabled = true;
+  try{
+    var S = signerContracts();
+    var fee = selConfig.poolCreationFee;
+    logTo("launchLog", "Sending createLaunch(\"" + esc(name) + "\", \"" + esc(sym) + "\") to the Factory — confirm in your wallet…");
+    var tx = await S.factory.createLaunch(name, sym, uri, BigInt(selConfigId), { value: fee });
+    logTo("launchLog", "Tx sent: " + txLink(tx.hash) + " — waiting for confirmation…");
+    var rc = await tx.wait();
+    var token = null, curve = null;
+    for(var i=0;i<rc.logs.length;i++){
+      try{
+        var parsed = S.factory.interface.parseLog(rc.logs[i]);
+        if(parsed && parsed.name === "LaunchCreated"){ token = parsed.args.token; curve = parsed.args.curve; break; }
+      }catch(_){}
+    }
+    if(!token){
+      logTo("launchLog", "⚠️ Tx succeeded but the LaunchCreated event could not be read. Check the tx on the explorer.");
+      toast("Launch sent — check the explorer for the token address.");
+    } else {
+      logTo("launchLog", "🎉 <b>Token launched!</b> Token: " + addrLink(token) + " • Curve: " + addrLink(curve));
+      toast("🚀 " + sym + " launched on GIWA Sepolia!");
+      rememberOwnLaunch({ name: name, symbol: sym, token: token, curve: curve, configId: String(selConfigId), desc: ($("tDesc").value || "").trim(), image: tokenImageData || "" });
+      addMyLaunch(name, sym, token, curve);
+      await loadCurve(curve);
+      var fb = parseFloat(($("firstBuy").value || "0"));
+      if(fb > 0){
+        setSide("buy");
+        $("amount").value = String(fb);
+        debQuote();
+        logTo("launchLog", "First buy prefilled in the Trade panel: " + fb + " WETH — review it there and press Buy Now to confirm with a second signature.");
+      }
+      showView("trade");
+    }
+    await refreshBalances();
+  }catch(e){
+    logTo("launchLog", "❌ Failed: " + errMsg(e));
+    toast("Launch failed: " + errMsg(e));
+  }finally{
+    busy = false; $("launchBtn").disabled = false;
+  }
+}
+function addMyLaunch(name, sym, token, curve){
+  var box = $("myLaunches");
+  var div = document.createElement("div");
+  div.className = "fee-item";
+  div.innerHTML = '<div class="ic">🪙</div><div style="min-width:0"><b>' + esc(name) + ' ($' + esc(sym) + ')</b><p>Token ' + addrLink(token) + ' • Curve ' + addrLink(curve) + '</p></div>';
+  if(tokenImageOriginal || tokenImageData){
+    var ic = div.querySelector(".ic");
+    if(ic){
+      ic.textContent = ""; ic.style.overflow = "hidden"; ic.style.padding = "0";
+      var im = document.createElement("img"); im.src = tokenImageOriginal || tokenImageData; im.alt = "";
+      im.style.cssText = "width:100%;height:100%;object-fit:cover;display:block";
+      ic.appendChild(im);
+    }
+  }
+  var btn = document.createElement("button");
+  btn.className = "btn btn-lime btn-sm"; btn.textContent = "Trade";
+  btn.style.marginLeft = "auto"; btn.style.flexShrink = "0";
+  btn.onclick = function(){ openTrade(curve); };
+  div.appendChild(btn);
+  box.appendChild(div);
+}
+</script>
+
+<script>
+// ---------- trade curve ----------
+function setSide(s){
+  side = s;
+  $("tabBuy").className = s === "buy" ? "on-buy" : "";
+  $("tabSell").className = s === "sell" ? "on-sell" : "";
+  $("amountLabel").textContent = s === "buy" ? "You Pay (WETH)" : ("You Sell (" + (TC ? TC.symbol : "token") + ")");
+  $("tradeBtn").textContent = s === "buy" ? "Buy Now" : "Sell Now";
+  $("tradeBtn").className = "btn btn-full " + (s === "buy" ? "btn-lime" : "btn-dark");
+  debQuote();
+}
+function setAmt(v){ $("amount").value = v; debQuote(); }
+function debQuote(){
+  if(quoteTimer) clearTimeout(quoteTimer);
+  quoteTimer = setTimeout(calcQuote, 450);
+}
+async function loadCurveFromInput(){
+  var a = ($("curveInput").value || "").trim();
+  if(!ethers.isAddress(a)){ toast("Invalid curve address."); return; }
+  await loadCurve(a);
+}
+async function loadCurve(addr){
+  if(!isAllowedCurve(addr)){ toast("Only Go Fun's own launches are shown here."); return; }
+  try{
+    var code = await retry(function(){ return R.provider.getCode(addr); }, 2);
+    if(!code || code === "0x"){ toast("No contract at that address on GIWA Sepolia."); return; }
+    var c = R.curve(addr);
+    var baseToken = await retry(function(){ return c.baseToken(); });
+    var st = {
+      curve: addr, token: baseToken,
+      configId: Number(await retry(function(){ return c.configId(); })),
+      creator: await retry(function(){ return c.creator(); }),
+      status: Number(await retry(function(){ return c.status(); })),
+      quoteReserve: await retry(function(){ return c.quoteReserve(); }),
+      baseReserve: await retry(function(){ return c.baseReserve(); }),
+      threshold: await retry(function(){ return c.migrationQuoteThreshold(); }),
+      feeBps: Number(await retry(function(){ return c.currentFeeBps(); })),
+      canonicalPool: await retry(function(){ return c.canonicalPool(); })
+    };
+    var t = R.erc20(baseToken);
+    st.name = await retry(function(){ return t.name(); });
+    st.symbol = await retry(function(){ return t.symbol(); });
+    st.decimals = Number(await retry(function(){ return t.decimals(); }));
+    TC = st;
+    $("curveInput").value = addr;
+    renderCurve();
+    startChartFor(addr);
+    await refreshBalances();
+    calcQuote();
+  }catch(e){
+    toast("Failed to load curve: " + errMsg(e));
+    logTo("tradeStateLog", "❌ " + addr + " is not a valid Ammora V4 curve / RPC busy: " + errMsg(e));
+  }
+}
+function renderCurve(){
+  if(!TC) return;
+  $("tcTitle").textContent = TC.name + " ($" + TC.symbol + ")";
+  try{
+    var tvN=$("tvName"); if(tvN) tvN.textContent=TC.name;
+    var tvS=$("tvSymLine"); if(tvS) tvS.textContent="$"+TC.symbol+" \u00B7 "+shortAddr(TC.token);
+    var tvP=$("tvStatusPill"); if(tvP){ tvP.textContent=(typeof statusShort==="function")?statusShort(TC.status):("status "+TC.status); tvP.className="spill"+(TC.status===3?" grad":""); }
+    var tvR=$("tvReserveBig"); if(tvR) tvR.textContent=fmtEth(TC.quoteReserve)+" WETH";
+    var tvPc=$("tvProgCell"); if(tvPc) tvPc.textContent=pct(TC.quoteReserve, TC.threshold).toLocaleString("en-US",{maximumFractionDigits:2})+"%";
+    var tvPr=$("tvPriceCell"); if(tvPr) tvPr.textContent="\u2014";
+    var tvA=$("tvAvatar"); if(tvA){ tvA.textContent=""; var ex=null; try{ if(typeof exploreData!=="undefined") ex=exploreData.filter(function(x){return x.curve&&TC.curve&&x.curve.toLowerCase()===TC.curve.toLowerCase();})[0]||null; }catch(_){}
+      if(ex&&ex.image){ var im2=document.createElement("img"); im2.src=ex.image; im2.alt=""; tvA.appendChild(im2); } else { tvA.textContent=(TC.symbol||"T").charAt(0).toUpperCase(); } }
+    var stk=$("stickyToken"); if(stk) stk.textContent="$"+TC.symbol;
+  }catch(_){}
+  $("tcTokenAddr").innerHTML = addrLink(TC.token);
+  $("tcCreator").innerHTML = addrLink(TC.creator);
+  $("tcConfig").textContent = "#" + TC.configId;
+  $("tcStatus").textContent = STATUS_NAMES[TC.status] || ("status " + TC.status);
+  $("tcReserve").textContent = fmtEth(TC.quoteReserve) + " WETH";
+  $("tcBaseReserve").textContent = fmtUnits(TC.baseReserve, TC.decimals, 2) + " " + TC.symbol;
+  $("tcThreshold").textContent = fmtEth(TC.threshold) + " WETH";
+  $("tcFee").textContent = (TC.feeBps/100).toLocaleString("en-US") + "%";
+  var p = pct(TC.quoteReserve, TC.threshold);
+  $("tcProg").style.width = Math.min(100, p) + "%";
+  $("tcProgLabel").textContent = p.toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%";
+  var poolBox = $("poolBox"), poolInfo = $("poolInfo"), migBtn = $("migrateBtn");
+  if(TC.status === 2){
+    poolBox.style.display = ""; migBtn.style.display = "";
+    poolInfo.innerHTML = "🎓 This curve has reached its target and is <b>ready to migrate</b>. The migrate() transaction is permissionless.";
+  } else if(TC.status === 3){
+    poolBox.style.display = ""; migBtn.style.display = "none";
+    poolInfo.innerHTML = "✅ Already graduated. Canonical pool: " + (TC.canonicalPool && TC.canonicalPool !== ZERO_ADDR ? addrLink(TC.canonicalPool) : "—") + " — trading continues in the pool, not on this curve.";
+  } else {
+    poolBox.style.display = "none";
+  }
+  var tradable = (TC.status === 1);
+  $("tradeBtn").disabled = !tradable;
+  if(!tradable){
+    $("tradeBtn").textContent = TC.status === 2 ? "Ready to Migrate — not tradable" : (TC.status === 3 ? "Already Migrated to Pool" : "Curve Not Active Yet");
+  } else {
+    $("tradeBtn").textContent = side === "buy" ? "Buy Now" : "Sell Now";
+  }
+  if(side === "sell") $("amountLabel").textContent = "You Sell (" + TC.symbol + ")";
+}
+async function refreshCurve(manual){
+  if(!TC) return;
+  var addr = TC.curve;
+  try{
+    var c = R.curve(addr);
+    TC.status = Number(await retry(function(){ return c.status(); }, 2));
+    TC.quoteReserve = await retry(function(){ return c.quoteReserve(); }, 2);
+    TC.baseReserve = await retry(function(){ return c.baseReserve(); }, 2);
+    TC.feeBps = Number(await retry(function(){ return c.currentFeeBps(); }, 2));
+    TC.canonicalPool = await retry(function(){ return c.canonicalPool(); }, 2);
+    renderCurve();
+    if(manual) toast("Curve state refreshed from chain.");
+  }catch(e){ if(manual) toast("Refresh failed: " + errMsg(e)); }
+}
+async function calcQuote(){
+  lastQuote = null;
+  if(!TC){ return; }
+  var raw = ($("amount").value || "").trim();
+  var amt;
+  try{ amt = ethers.parseUnits(raw === "" ? "0" : raw, side === "buy" ? 18 : TC.decimals); }
+  catch(e){ $("qOut").textContent = "—"; return; }
+  if(amt <= 0n){ $("qOut").textContent = "—"; $("qAvg").textContent = "—"; $("qFee").textContent = "—"; $("qLeft").textContent = "—"; $("qMin").textContent = "—"; return; }
+  try{
+    var c = R.curve(TC.curve);
+    var q = await retry(function(){ return c.quoteExactInput(amt, side === "sell"); }, 2);
+    lastQuote = { amountIn: amt, amountOut: q.result.amountOut, amountLeft: q.result.amountLeft, fee: q.fee };
+    if(side === "buy"){
+      $("qOut").textContent = fmtUnits(q.result.amountOut, TC.decimals, 4) + " " + TC.symbol;
+      var usedIn = amt - q.result.amountLeft;
+      if(q.result.amountOut > 0n && usedIn > 0n){
+        var eff = Number(ethers.formatUnits(usedIn, 18)) / Number(ethers.formatUnits(q.result.amountOut, TC.decimals));
+        $("qAvg").textContent = eff.toExponential(3) + " WETH / token";
+      } else $("qAvg").textContent = "—";
+      $("qFee").textContent = fmtEth(q.fee) + " WETH";
+      $("qLeft").textContent = fmtEth(q.result.amountLeft) + " WETH";
+      $("qMin").textContent = fmtUnits(q.result.amountOut * 9900n / 10000n, TC.decimals, 4) + " " + TC.symbol;
+    } else {
+      $("qOut").textContent = fmtEth(q.result.amountOut) + " WETH";
+      if(q.result.amountOut > 0n && amt > 0n){
+        var eff2 = Number(ethers.formatUnits(q.result.amountOut, 18)) / Number(ethers.formatUnits(amt, TC.decimals));
+        $("qAvg").textContent = eff2.toExponential(3) + " WETH / token";
+      } else $("qAvg").textContent = "—";
+      $("qFee").textContent = fmtEth(q.fee) + " WETH";
+      $("qLeft").textContent = fmtUnits(q.result.amountLeft, TC.decimals, 4) + " " + TC.symbol;
+      $("qMin").textContent = fmtEth(q.result.amountOut * 9900n / 10000n) + " WETH";
+    }
+  }catch(e){
+    $("qOut").textContent = "quote revert";
+    $("qAvg").textContent = "—"; $("qFee").textContent = "—"; $("qLeft").textContent = "—"; $("qMin").textContent = "—";
+  }
+}
+async function doTrade(){
+  if(busy) return;
+  if(!TC){ toast("Load a curve first."); return; }
+  if(TC.status !== 1){ toast("Curve is not in Trading status."); return; }
+  if(!(await requireWallet())){ toast("Connect your wallet first to trade."); return; }
+  if(!lastQuote){ await calcQuote(); if(!lastQuote){ toast("Quote not available yet — try again."); return; } }
+  var amtIn = lastQuote.amountIn;
+  var minOut = lastQuote.amountOut * 9900n / 10000n;
+  var inTokenAddr = side === "buy" ? WETH : TC.token;
+  busy = true; $("tradeBtn").disabled = true;
+  try{
+    var S = signerContracts();
+    var inTok = S.erc20(inTokenAddr);
+    var bal = await inTok.balanceOf(walletAddr);
+    if(bal < amtIn){
+      var need = side === "buy" ? fmtEth(amtIn) + " WETH" : fmtUnits(amtIn, TC.decimals, 4) + " " + TC.symbol;
+      toast("Insufficient balance: need " + need + (side === "buy" ? " — wrap your ETH first." : "."));
+      logTo("tradeLog", "❌ Insufficient " + (side === "buy" ? "WETH" : esc(TC.symbol)) + " balance for this trade.");
+      return;
+    }
+    var allowance = await inTok.allowance(walletAddr, TC.curve);
+    if(allowance < amtIn){
+      logTo("tradeLog", "Approving " + (side === "buy" ? "WETH" : esc(TC.symbol)) + " for the amount-in to the curve — confirm in your wallet…");
+      var atx = await inTok.approve(TC.curve, amtIn);
+      logTo("tradeLog", "Approval sent: " + txLink(atx.hash));
+      await atx.wait();
+      logTo("tradeLog", "✅ Approval confirmed.");
+    }
+    var deadline = BigInt(Math.floor(Date.now()/1000) + 1200);
+    logTo("tradeLog", (side === "buy" ? "Buy" : "Sell") + " — sending swapExactInput, confirm in your wallet…");
+    var curveS = S.curve(TC.curve);
+    var tx = await curveS.swapExactInput(amtIn, minOut, side === "sell", true, walletAddr, deadline);
+    logTo("tradeLog", "Swap sent: " + txLink(tx.hash) + " — waiting for confirmation…");
+    await tx.wait();
+    logTo("tradeLog", "✅ Trade successful! Curve state & balances updated.");
+    toast("✅ Trade successful on GIWA Sepolia!");
+    await refreshCurve(false);
+    await refreshBalances();
+    await refreshClaimable();
+    calcQuote();
+  }catch(e){
+    logTo("tradeLog", "❌ Failed: " + errMsg(e));
+    toast("Trade failed: " + errMsg(e));
+  }finally{
+    busy = false;
+    if(TC) renderCurve();
+  }
+}
+async function doWrap(){
+  if(!(await requireWallet())){ toast("Connect your wallet first."); return; }
+  var v = ($("wrapAmt").value || "").trim();
+  var amt; try{ amt = ethers.parseUnits(v || "0", 18); }catch(e){ toast("Invalid wrap amount."); return; }
+  if(amt <= 0n){ toast("Enter a wrap amount first."); return; }
+  try{
+    var S = signerContracts();
+    logTo("tradeLog", "Wrapping " + v + " ETH → WETH — confirm in your wallet…");
+    var tx = await S.weth.deposit({ value: amt });
+    logTo("tradeLog", "Wrap sent: " + txLink(tx.hash));
+    await tx.wait();
+    toast("✅ Wrap successful: WETH balance increased.");
+    await refreshBalances();
+  }catch(e){ logTo("tradeLog", "❌ Wrap failed: " + errMsg(e)); toast("Wrap failed: " + errMsg(e)); }
+}
+async function doUnwrap(){
+  if(!(await requireWallet())){ toast("Connect your wallet first."); return; }
+  var v = ($("wrapAmt").value || "").trim();
+  var amt; try{ amt = ethers.parseUnits(v || "0", 18); }catch(e){ toast("Invalid unwrap amount."); return; }
+  if(amt <= 0n){ toast("Enter an unwrap amount first."); return; }
+  try{
+    var S = signerContracts();
+    logTo("tradeLog", "Unwrapping " + v + " WETH → ETH — confirm in your wallet…");
+    var tx = await S.weth.withdraw(amt);
+    logTo("tradeLog", "Unwrap sent: " + txLink(tx.hash));
+    await tx.wait();
+    toast("✅ Unwrap successful.");
+    await refreshBalances();
+  }catch(e){ logTo("tradeLog", "❌ Unwrap failed: " + errMsg(e)); toast("Unwrap failed: " + errMsg(e)); }
+}
+async function doMigrate(){
+  if(!TC || TC.status !== 2) return;
+  if(!(await requireWallet())){ toast("Connect your wallet first."); return; }
+  try{
+    var S = signerContracts();
+    logTo("tradeStateLog", "Sending migrate() — confirm in your wallet…");
+    var tx = await S.curve(TC.curve).migrate();
+    logTo("tradeStateLog", "Migrate sent: " + txLink(tx.hash) + " — waiting for confirmation…");
+    await tx.wait();
+    toast("🎓 Migration successful! The pool has been created.");
+    await refreshCurve(false);
+  }catch(e){
+    logTo("tradeStateLog", "❌ Migrate failed: " + errMsg(e));
+    toast("Migrate failed: " + errMsg(e));
+  }
+}
+
+// ---------- claim ----------
+async function doClaim(){
+  if(!(await requireWallet())){ toast("Connect your wallet first to claim."); return; }
+  try{
+    var amt = await R.feevault.claimable(WETH, walletAddr);
+    if(amt === 0n){ toast("No claimable fees for this wallet yet."); return; }
+    var S = signerContracts();
+    logTo("claimLog", "Claiming " + fmtEth(amt) + " WETH from the FeeVault — confirm in your wallet…");
+    var tx = await S.feevault.claim(WETH, walletAddr);
+    logTo("claimLog", "Claim sent: " + txLink(tx.hash));
+    await tx.wait();
+    logTo("claimLog", "✅ Fees claimed to your wallet.");
+    toast("💰 Claim successful!");
+    await refreshClaimable();
+    await refreshBalances();
+  }catch(e){
+    logTo("claimLog", "❌ Claim failed: " + errMsg(e));
+    toast("Claim failed: " + errMsg(e));
+  }
+}
+
+// ---------- hero ----------
+async function loadHero(){
+  var fc = $("featuredCard");
+  if(!heroCurveAddr){ if(fc) fc.style.display = "none"; return; }
+  try{
+    var c = R.curve(heroCurveAddr);
+    var token = await retry(function(){ return c.baseToken(); }, 2);
+    var t = R.erc20(token);
+    var name = await retry(function(){ return t.name(); }, 2);
+    var sym = await retry(function(){ return t.symbol(); }, 2);
+    var dec = Number(await retry(function(){ return t.decimals(); }, 2));
+    var status = Number(await retry(function(){ return c.status(); }, 2));
+    var qr = await retry(function(){ return c.quoteReserve(); }, 2);
+    var th = await retry(function(){ return c.migrationQuoteThreshold(); }, 2);
+    if(fc) fc.style.display = "";
+    $("heroName").textContent = name;
+    $("heroMeta").textContent = "$" + sym + " • token " + shortAddr(token);
+    $("heroStatus").textContent = "status: " + (STATUS_NAMES[status] || status);
+    $("heroReserve").textContent = fmtEth(qr) + " WETH";
+    $("heroTarget").textContent = fmtEth(th) + " WETH";
+    var p = pct(qr, th);
+    $("heroProg").style.width = Math.min(100, p) + "%";
+    $("heroProgLabel").textContent = p.toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%";
+    $("heroCurveAddr").textContent = shortAddr(heroCurveAddr);
+    $("heroExplorer").href = EXPLORER + "/address/" + heroCurveAddr;
+    if(status === 1){
+      try{
+        var q = await retry(function(){ return c.quoteExactInput(ethers.parseUnits("0.001", 18), false); }, 2);
+        $("heroPrice").textContent = fmtUnits(q.result.amountOut, dec, 2) + " " + sym;
+      }catch(e){ $("heroPrice").textContent = "quote unavailable"; }
+    } else {
+      $("heroPrice").textContent = STATUS_NAMES[status] || "—";
+    }
+  }catch(e){
+    $("heroMeta").textContent = "failed to load from RPC — try refreshing the page";
+  }
+}
+function tradeFeatured(){ openTrade(heroCurveAddr); }
+
+// ---------- explore (own launches only) ----------
+function parseMetaDesc(uri){
+  if(!uri || uri.indexOf("data:application/json") !== 0) return "";
+  try{
+    var jsonStr = uri.slice(uri.indexOf(",") + 1);
+    var obj = JSON.parse(jsonStr.indexOf("%") >= 0 ? decodeURIComponent(jsonStr) : jsonStr);
+    return obj.description || "";
+  }catch(e){ return ""; }
+}
+function parseMetaImage(uri){
+  if(!uri || uri.indexOf("data:application/json") !== 0) return "";
+  try{
+    var jsonStr = uri.slice(uri.indexOf(",") + 1);
+    var obj = JSON.parse(jsonStr.indexOf("%") >= 0 ? decodeURIComponent(jsonStr) : jsonStr);
+    var img = obj.image || "";
+    return (typeof img === "string" && (img.indexOf("data:image/") === 0 || img.indexOf("https://") === 0)) ? img : "";
+  }catch(e){ return ""; }
+}
+async function scanLaunches(){
+  var iface = new ethers.Interface(FACTORY_ABI);
+  var topic = ethers.id("LaunchCreated(address,address,address,uint256,bytes32,uint16,string)");
+  // Path 1: explorer API (large block range)
+  try{
+    var latest = await retry(function(){ return R.provider.getBlockNumber(); }, 2);
+    var from = Math.max(0, latest - 250000);
+    var url = EXPLORER + "/api?module=logs&action=getLogs&fromBlock=" + from + "&toBlock=" + latest + "&address=" + FACTORY + "&topic0=" + topic;
+    var res = await fetch(url);
+    var j = await res.json();
+    if(j && Array.isArray(j.result) && j.result.length){
+      var seen = {}, out = [];
+      var sorted = j.result.slice().sort(function(a,b){ return parseInt(b.blockNumber,16) - parseInt(a.blockNumber,16); });
+      for(var i=0;i<sorted.length && out.length<9;i++){
+        try{
+          var p = iface.parseLog({ topics: sorted[i].topics, data: sorted[i].data });
+          if(!p || seen[p.args.curve.toLowerCase()]) continue;
+          if(!isAllowedPair(p.args.token, p.args.curve)) continue;
+          seen[p.args.curve.toLowerCase()] = 1;
+          out.push({ token: p.args.token, curve: p.args.curve, creator: p.args.creator, configId: p.args.configId.toString(), desc: parseMetaDesc(p.args.metadataURI), image: parseMetaImage(p.args.metadataURI), block: parseInt(sorted[i].blockNumber,16) });
+        }catch(_){}
+      }
+      if(out.length) return { list: out, total: j.result.length, source: "event scan via explorer API" };
+    }
+  }catch(e){ /* fall through to the RPC path */ }
+  // Path 2: eth_getLogs in small chunks via RPC
+  try{
+    var latest2 = await retry(function(){ return R.provider.getBlockNumber(); }, 2);
+    var found = [], to = latest2;
+    for(var chunk=0; chunk<15 && found.length<9; chunk++){
+      var fromB = to - 2000;
+      var logs = await R.provider.getLogs({ address: FACTORY, topics: [topic], fromBlock: fromB, toBlock: to });
+      for(var k=logs.length-1;k>=0 && found.length<9;k--){
+        try{
+          var pp = iface.parseLog(logs[k]);
+          if(pp && isAllowedPair(pp.args.token, pp.args.curve)) found.push({ token: pp.args.token, curve: pp.args.curve, creator: pp.args.creator, configId: pp.args.configId.toString(), desc: parseMetaDesc(pp.args.metadataURI), image: parseMetaImage(pp.args.metadataURI), block: logs[k].blockNumber });
+        }catch(_){}
+      }
+      to = fromB - 1;
+      await sleep(300);
+    }
+    if(found.length) return { list: found, total: found.length, source: "event scan via RPC" };
+  }catch(e){ /* fall through to the fallback */ }
+  return { list: [], total: 0, source: "allowlist only (live scan unavailable)" };
+}
+async function loadExplore(manual){ return loadExploreNew(manual); }
+
+// ---------- network poll & init ----------
+async function pollBlock(){
+  try{ await R.provider.getBlockNumber(); }
+  catch(e){ if(rpcIdx === 0){ rpcIdx = 1; try{ R = makeRead(RPCS[1]); }catch(_){} } }
+}
+async function init(){
+  if(typeof ethers === "undefined"){
+    toast("Failed to load the ethers.js library from the CDN — check your internet connection and refresh.");
+    return;
+  }
+  R = makeRead(RPCS[0]);
+  pollBlock();
+  setInterval(pollBlock, 20000);
+  loadConfig(DEFAULT_CONFIG_ID);
+  syncPreview();
+  loadHero();
+  // loadExploreNew lives in the last script block — defer until it is defined.
+  // It also features the first own launch in the hero and Trade view, if any.
+  setTimeout(function(){ try{ loadExplore(false); }catch(_){} }, 50);
+  // Restore a previous wallet session silently when the wallet still allows it
+  // (injected: eth_accounts; WalletConnect: live session). No popup on load.
+  // The helper lives in the last script block, so defer until it is defined.
+  setTimeout(function(){ try{ if(typeof tryRestoreWalletSession === "function") tryRestoreWalletSession(); }catch(_){} }, 900);
+  setInterval(function(){ refreshCurve(false); }, 45000);
+  setInterval(function(){ sampleChart(false); }, 12000);
+}
+function boot(){
+  if(typeof ethers !== "undefined"){ init(); return; }
+  // The primary CDN didn't deliver ethers — fall back to other mirrors before giving up.
+  var cdns = [
+    "https://unpkg.com/ethers@6.13.5/dist/ethers.umd.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.5/ethers.umd.min.js"
+  ];
+  var i = 0;
+  (function next(){
+    if(typeof ethers !== "undefined"){ init(); return; }
+    if(i >= cdns.length){
+      toast("Failed to load the ethers.js library from the CDN — check your internet connection and refresh.");
+      return;
+    }
+    var s = document.createElement("script");
+    s.src = cdns[i++]; s.onload = next; s.onerror = next;
+    document.head.appendChild(s);
+  })();
+}
+boot();
+</script>
+<script>
+
+// ================= EXPLORE (Gamapad-style) =================
+var exploreData = [], exploreFilter = "trending", exploreLimit = 8, exploreView = "grid", exploreLoaded = false;
+function emptyStateHTML(){
+  return '<div class="empty-state"><b>No tokens yet</b><p>Tokens launched from this site will show up here.</p><button class="btn btn-lime" onclick="showView(\'create\')">Launch a token →</button></div>';
+}
+async function loadExploreNew(manual){
+  var grid = $("tokenGrid");
+  if(manual) grid.innerHTML = '<p style="color:var(--muted)">Reloading launches…</p>';
+  var scan = await scanLaunches();
+  var scannedByCurve = {};
+  scan.list.forEach(function(it){ scannedByCurve[String(it.curve).toLowerCase()] = it; });
+  exploreData = ownLaunches().map(function(base){
+    var m = scannedByCurve[String(base.curve).toLowerCase()] || {};
+    return { name: base.name || "", symbol: base.symbol || "", token: base.token, curve: base.curve, creator: m.creator || "", configId: base.configId || m.configId || "", desc: base.desc || m.desc || "", image: base.image || m.image || "", block: m.block || 0, status: null, progress: 0, reserve: 0n, threshold: 0n };
+  });
+  exploreLimit = 8;
+  exploreLoaded = true;
+  renderExplore();
+  renderTopTokens();
+  if(exploreData.length && !heroCurveAddr){
+    heroCurveAddr = exploreData[0].curve;
+    loadHero();
+    if(!TC) loadCurve(exploreData[0].curve);
+  }
+  var heroSet = false;
+  for(var i=0;i<exploreData.length;i++){
+    var item = exploreData[i];
+    try{
+      var c = R.curve(item.curve);
+      var t = R.erc20(item.token);
+      if(!item.name) item.name = await retry(function(){ return t.name(); }, 2);
+      if(!item.symbol) item.symbol = await retry(function(){ return t.symbol(); }, 2);
+      if(!item.configId){ try{ item.configId = (await retry(function(){ return c.configId(); }, 2)).toString(); }catch(_){ item.configId = ""; } }
+      item.status = Number(await retry(function(){ return c.status(); }, 2));
+      item.reserve = await retry(function(){ return c.quoteReserve(); }, 2);
+      item.threshold = await retry(function(){ return c.migrationQuoteThreshold(); }, 2);
+      item.progress = pct(item.reserve, item.threshold);
+      if(item.status === 1 && !heroSet){ heroSet = true; heroCurveAddr = item.curve; loadHero(); }
+    }catch(e){ item.status = -1; }
+    renderExplore();
+    renderTopTokens();
+    await sleep(200);
+  }
+}
+function statusShort(st){
+  if(st === null || st === undefined) return "Loading";
+  if(st === -1) return "Unreadable";
+  return (STATUS_NAMES[st] || ("status " + st)).split(" (")[0];
+}
+function filteredExplore(){
+  var q = (($("searchInput") && $("searchInput").value) || "").trim().toLowerCase();
+  var list = exploreData.filter(function(it){
+    if(!q) return true;
+    return (it.name || "").toLowerCase().indexOf(q) >= 0 || (it.symbol || "").toLowerCase().indexOf(q) >= 0;
+  });
+  if(exploreFilter === "graduated") list = list.filter(function(it){ return it.status === 3; });
+  if(exploreFilter === "near") list = list.filter(function(it){ return it.status === 1 && it.progress >= 50; });
+  var sorted = list.slice();
+  if(exploreFilter === "new") sorted.sort(function(a,b){ return (b.block||0) - (a.block||0); });
+  else if(exploreFilter === "top") sorted.sort(function(a,b){ return a.reserve < b.reserve ? 1 : (a.reserve > b.reserve ? -1 : 0); });
+  else sorted.sort(function(a,b){ return b.progress - a.progress; });
+  return sorted;
+}
+function renderExplore(){
+  var grid = $("tokenGrid");
+  if(!grid) return;
+  grid.className = "tokens" + (exploreView === "list" ? " list" : "");
+  var notes = { trending: "Sorted by graduation progress", "new": "Sorted by newest launch first", near: "Sorted by graduation progress", graduated: "Graduated tokens only", top: "Sorted by reserve (WETH)" };
+  var sn = $("sortedNote"); if(sn) sn.textContent = notes[exploreFilter] || "";
+  var list = filteredExplore();
+  grid.style.gridTemplateColumns = (exploreView === "grid" && list.length === 1) ? "minmax(0,430px)" : "";
+  var lm = $("loadMoreBtn");
+  if(lm) lm.style.display = list.length > exploreLimit ? "" : "none";
+  grid.innerHTML = "";
+  if(!exploreData.length){
+    grid.innerHTML = exploreLoaded ? emptyStateHTML() : '<p style="color:var(--muted)">Loading launches…</p>';
+    return;
+  }
+  if(!list.length){
+    grid.innerHTML = '<p style="color:var(--muted)">No launches match this filter' + (($("searchInput") && $("searchInput").value) ? ' / search' : '') + ' yet.</p>';
+    return;
+  }
+  list.slice(0, exploreLimit).forEach(function(item){
+    var card = document.createElement("article");
+    card.className = "tcard"; card.setAttribute("role","button"); card.tabIndex = 0;
+    var imgBox = document.createElement("div");
+    imgBox.className = "tcard-img";
+    if(item.image){
+      var im = document.createElement("img"); im.src = item.image; im.alt = item.name || "";
+      imgBox.appendChild(im);
+    } else {
+      imgBox.textContent = item.symbol ? String(item.symbol)[0].toUpperCase() : "T";
+    }
+    var ovr = document.createElement("span"); ovr.className = "ovr";
+    var chipSt = document.createElement("span");
+    chipSt.className = "spill" + (item.status === 3 ? " grad" : "");
+    chipSt.textContent = item.status === 3 ? "Graduated" : statusShort(item.status);
+    ovr.appendChild(chipSt); imgBox.appendChild(ovr);
+    card.appendChild(imgBox);
+    var body = document.createElement("div");
+    body.className = "tcard-body";
+    var nrow = document.createElement("div"); nrow.className = "tname-row";
+    var h = document.createElement("h4"); h.textContent = item.name || "Token";
+    nrow.appendChild(h); body.appendChild(nrow);
+    var sy = document.createElement("span"); sy.className = "sym"; sy.textContent = "$" + (item.symbol || "?");
+    body.appendChild(sy);
+    var meta = document.createElement("div"); meta.className = "tmeta";
+    var m1 = document.createElement("span"); var b1 = document.createElement("b"); b1.textContent = fmtEth(item.reserve) + " WETH"; m1.appendChild(b1);
+    var m2 = document.createElement("span"); m2.textContent = item.status === 3 ? "Graduated" : Math.round(item.progress) + "%";
+    meta.appendChild(m1); meta.appendChild(m2); body.appendChild(meta);
+    var pw = document.createElement("div"); pw.className = "tprog-wrap";
+    var bar = document.createElement("div"); bar.className = "progress";
+    var fill = document.createElement("i"); fill.style.width = Math.min(100, item.progress) + "%";
+    bar.appendChild(fill); pw.appendChild(bar); body.appendChild(pw);
+    var micro = document.createElement("div"); micro.className = "tmicro";
+    var c1 = document.createElement("span"); c1.textContent = item.creator ? shortAddr(item.creator) : "—";
+    var c2 = document.createElement("span"); c2.textContent = statusShort(item.status);
+    micro.appendChild(c1); micro.appendChild(c2); body.appendChild(micro);
+    card.appendChild(body);
+    function go(){ openTrade(item.curve); }
+    card.onclick = go;
+    card.onkeydown = function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); go(); } };
+    grid.appendChild(card);
+  });
+}
+function renderTopTokens(){
+  var box = $("topTokens");
+  if(!box) return;
+  if(!exploreData.length){ box.innerHTML = exploreLoaded ? emptyStateHTML() : '<p style="color:var(--muted);font-size:14px">Loading top tokens…</p>'; return; }
+  var sorted = exploreData.slice().sort(function(a,b){
+    var ga = a.status === 3 ? 1 : 0, gb = b.status === 3 ? 1 : 0;
+    if(ga !== gb) return gb - ga;
+    return b.progress - a.progress;
+  }).slice(0, 6);
+  box.innerHTML = "";
+  sorted.forEach(function(item){
+    var card = document.createElement("button");
+    card.className = "topcard"; card.type = "button";
+    var timg = document.createElement("span"); timg.className = "timg";
+    if(item.image){ var im = document.createElement("img"); im.src = item.image; im.alt = ""; timg.appendChild(im); }
+    else timg.textContent = item.symbol ? String(item.symbol)[0].toUpperCase() : "T";
+    card.appendChild(timg);
+    var mid = document.createElement("span"); mid.className = "tmain";
+    var nrow = document.createElement("span"); nrow.className = "tname-row";
+    var nm = document.createElement("b"); nm.textContent = item.name || "Token";
+    var pill = document.createElement("span"); pill.className = "spill" + (item.status === 3 ? " grad" : "");
+    pill.textContent = item.status === 3 ? "Graduated" : statusShort(item.status);
+    nrow.appendChild(nm); nrow.appendChild(pill);
+    var res = document.createElement("span"); res.className = "tres"; res.textContent = fmtEth(item.reserve) + " WETH";
+    var stats = document.createElement("span"); stats.className = "tstats";
+    stats.textContent = (item.status === 3 ? "Graduated" : Math.round(item.progress) + "% to graduation") + (item.creator ? " · " + shortAddr(item.creator) : "");
+    mid.appendChild(nrow); mid.appendChild(res); mid.appendChild(stats);
+    card.appendChild(mid);
+    card.onclick = function(){ openTrade(item.curve); };
+    box.appendChild(card);
+  });
+}
+function setExploreFilter(f, btn){
+  exploreFilter = f; exploreLimit = 8;
+  var tabs = document.querySelectorAll(".ftab");
+  for(var i=0;i<tabs.length;i++) tabs[i].classList.toggle("on", tabs[i].getAttribute("data-f") === f);
+  renderExplore();
+}
+function setExploreView(v){
+  exploreView = v;
+  $("viewGrid").classList.toggle("on", v === "grid");
+  $("viewList").classList.toggle("on", v === "list");
+  renderExplore();
+}
+function loadMoreExplore(){ exploreLimit += 8; renderExplore(); }
+if($("searchInput")) $("searchInput").addEventListener("input", function(){ exploreLimit = 8; renderExplore(); });
+
+// ================= LIVE CHART =================
+var chartSeries = {};   // curve address -> [{t, p}]
+var chartCurve = null, chartTf = 0; // minutes; 0 = all session
+function startChartFor(addr){
+  chartCurve = addr;
+  if(!chartSeries[addr]) chartSeries[addr] = [];
+  if(TC) $("chartSym").textContent = TC.symbol || "TOKEN";
+  drawChart();
+  sampleChart(true);
+}
+async function sampleChart(manual){
+  if(!TC || !chartCurve || TC.curve !== chartCurve) return;
+  if(TC.status !== 1){
+    $("chartPrice").textContent = "—";
+    $("chartChange").textContent = "not trading (" + statusShort(TC.status) + ") — sampling paused";
+    drawChart();
+    return;
+  }
+  try{
+    var c = R.curve(TC.curve);
+    var q = await retry(function(){ return c.quoteExactInput(ethers.parseUnits("0.001", 18), false); }, 2);
+    var out = q.result.amountOut;
+    if(!out || out === 0n) return;
+    var price = 0.001 / Number(ethers.formatUnits(out, TC.decimals));
+    if(!isFinite(price) || price <= 0) return;
+    var arr = chartSeries[chartCurve];
+    arr.push({ t: Date.now(), p: price });
+    if(arr.length > 720) arr.splice(0, arr.length - 720);
+    $("chartSym").textContent = TC.symbol || "TOKEN";
+    $("chartPrice").textContent = price.toExponential(4) + " WETH";
+    var tvPr2 = $("tvPriceCell"); if(tvPr2) tvPr2.textContent = price.toExponential(4) + " WETH";
+    if(arr.length > 1){
+      var chg = (arr[arr.length-1].p / arr[0].p - 1) * 100;
+      $("chartChange").textContent = "session change " + (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%";
+    } else {
+      $("chartChange").textContent = "session change — (first sample)";
+    }
+    $("chartSamples").textContent = arr.length + (arr.length === 1 ? " sample" : " samples");
+    drawChart();
+  }catch(e){ /* RPC busy — next tick retries */ }
+}
+function chartPoints(){
+  var arr = chartSeries[chartCurve] || [];
+  if(!chartTf) return arr;
+  var cut = Date.now() - chartTf * 60000;
+  var f = arr.filter(function(pt){ return pt.t >= cut; });
+  return f.length ? f : arr;
+}
+function drawChart(){
+  var cv = $("priceChart");
+  if(!cv) return;
+  var dpr = window.devicePixelRatio || 1;
+  var W = cv.clientWidth || 640, H = 230;
+  if(cv.width !== Math.round(W * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  var ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#050505"; ctx.fillRect(0, 0, W, H);
+  var pts = chartPoints();
+  ctx.font = "10px 'JetBrains Mono', monospace";
+  if(pts.length < 2){
+    ctx.fillStyle = "#BDB8A9";
+    ctx.fillText(pts.length === 1 ? "First sample recorded — chart builds as new samples arrive every ~12s." : "Waiting for samples from the on-chain quote…", 14, H/2);
+    if(pts.length === 1){
+      ctx.fillStyle = "#FFD54F";
+      ctx.beginPath(); ctx.arc(W/2, H/2 - 16, 3.5, 0, Math.PI*2); ctx.fill();
+    }
+    return;
+  }
+  var padL = 8, padR = 64, padT = 14, padB = 20;
+  var min = Infinity, max = -Infinity, t0 = pts[0].t, t1 = pts[pts.length-1].t;
+  pts.forEach(function(pt){ if(pt.p < min) min = pt.p; if(pt.p > max) max = pt.p; });
+  if(max === min){ max = min * 1.001 + 1e-18; min = min * 0.999; }
+  var span = max - min; min -= span * 0.08; max += span * 0.08; span = max - min;
+  if(t1 === t0) t1 = t0 + 1000;
+  function X(t){ return padL + (t - t0) / (t1 - t0) * (W - padL - padR); }
+  function Y(p){ return padT + (1 - (p - min) / span) * (H - padT - padB); }
+  ctx.strokeStyle = "#3A3A3F"; ctx.fillStyle = "#D8D2BE"; ctx.lineWidth = 1;
+  for(var g=0; g<=3; g++){
+    var gy = padT + g * (H - padT - padB) / 3;
+    ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR + 6, gy); ctx.stroke();
+    var val = max - g * span / 3;
+    ctx.fillText(val.toExponential(2), W - padR + 10, gy + 3);
+  }
+  ctx.beginPath();
+  pts.forEach(function(pt, i){ var x = X(pt.t), y = Y(pt.p); if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+  ctx.strokeStyle = "#F5C542"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.lineTo(X(t1), H - padB); ctx.lineTo(X(t0), H - padB); ctx.closePath();
+  ctx.fillStyle = "rgba(245,197,66,0.16)"; ctx.fill();
+  var last = pts[pts.length-1];
+  ctx.fillStyle = "#FFD54F";
+  ctx.beginPath(); ctx.arc(X(last.t), Y(last.p), 3.5, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#BDB8A9";
+  ctx.fillText(new Date(t0).toLocaleTimeString("en-US"), padL, H - 6);
+  var lt = new Date(t1).toLocaleTimeString("en-US");
+  ctx.fillText(lt, Math.max(padL, X(t1) - ctx.measureText(lt).width), H - 6);
+}
+function setChartTf(min, btn){
+  chartTf = min;
+  var btns = document.querySelectorAll(".tfrow button");
+  for(var i=0;i<btns.length;i++) btns[i].classList.toggle("on", Number(btns[i].getAttribute("data-tf")) === min);
+  drawChart();
+}
+window.addEventListener("resize", function(){ drawChart(); });
+
+// ================= WALLETCONNECT =================
+var WC_PROJECT_ID = "4a88ee758de85938a2687021b2178cfc";
+var wcProviderInstance = null;
+// NOTE: the package ships dist/index.umd.js — the ".umd.min.js" variant only
+// exists on jsDelivr (which minifies on the fly), so unpkg must use the plain
+// file. Mirrors (fastly/gcore) cover a blocked or slow primary CDN.
+var WC_CDN_URLS = [
+  "https://cdn.jsdelivr.net/npm/@walletconnect/ethereum-provider@2.21.1/dist/index.umd.min.js",
+  "https://fastly.jsdelivr.net/npm/@walletconnect/ethereum-provider@2.21.1/dist/index.umd.min.js",
+  "https://gcore.jsdelivr.net/npm/@walletconnect/ethereum-provider@2.21.1/dist/index.umd.min.js",
+  "https://cdn.jsdelivr.net/npm/@walletconnect/ethereum-provider@2.21.1/dist/index.umd.js",
+  "https://unpkg.com/@walletconnect/ethereum-provider@2.21.1/dist/index.umd.js"
+];
+var QR_CDN_URLS = [
+  "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js",
+  "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js",
+  "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"
+];
+var wcBusy = false, wcUri = null;
+function loadScriptWithTimeout(url, ms){
+  return new Promise(function(res, rej){
+    var s = document.createElement("script");
+    var done = false;
+    var t = setTimeout(function(){ if(!done){ done = true; try{ s.remove(); }catch(_){} rej(new Error("Timed out loading a library (" + url + ")")); } }, ms || 20000);
+    s.src = url; s.async = true;
+    s.onload = function(){ if(!done){ done = true; clearTimeout(t); res(); } };
+    s.onerror = function(){ if(!done){ done = true; clearTimeout(t); rej(new Error("Failed to load a library (" + url + ")")); } };
+    document.head.appendChild(s);
+  });
+}
+function showWmError(msg){ var e = $("wmError"); if(e){ e.textContent = msg; e.style.display = ""; } }
+function hideWmError(){ var e = $("wmError"); if(e){ e.style.display = "none"; e.textContent = ""; } }
+// ---------- in-page WalletConnect QR panel ----------
+// The official WalletConnect QR modal (showQrModal) renders its own overlay
+// outside this page's dialog and is unreliable inside the app webview/iframe,
+// so the provider runs with showQrModal:false and the pairing URI it emits
+// (display_uri) is drawn as a QR code right here in the connect dialog.
+function wcShowPanel(){
+  var l = $("wmList"); if(l) l.style.display = "none";
+  var n = $("wmNone"); if(n) n.style.display = "none";
+  hideWmError();
+  var p = $("wmWcPanel"); if(p) p.style.display = "";
+}
+function wcBackToList(){ openWalletModal(); }
+function wcSetStatus(msg){ var s = $("wmWcStatus"); if(s) s.textContent = msg; }
+function wcShowLoading(msg){
+  wcShowPanel();
+  $("wmQrBox").style.display = "none";
+  $("wmWcActions").style.display = "none";
+  $("wmWcErr").style.display = "none";
+  $("wmWcSpin").style.display = "";
+  wcSetStatus(msg);
+}
+function wcShowError(msg){
+  wcShowPanel();
+  $("wmWcSpin").style.display = "none";
+  $("wmQrBox").style.display = "none";
+  $("wmWcActions").style.display = "none";
+  $("wmWcErrText").textContent = msg;
+  $("wmWcErr").style.display = "";
+  wcSetStatus("WalletConnect could not connect.");
+}
+async function loadQrLibrary(){
+  if(typeof window.qrcode === "function") return true;
+  for(var i=0;i<QR_CDN_URLS.length;i++){
+    try{
+      await loadScriptWithTimeout(QR_CDN_URLS[i], 15000);
+      if(typeof window.qrcode === "function") return true;
+    }catch(e){ /* try the next mirror */ }
+  }
+  return typeof window.qrcode === "function";
+}
+async function renderQrToCanvas(uri){
+  var ok = await loadQrLibrary();
+  if(!ok) return false;
+  try{
+    var qr = window.qrcode(0, "L");
+    qr.addData(uri);
+    qr.make();
+    var canvas = $("wmQrCanvas");
+    var count = qr.getModuleCount();
+    var quiet = 2, total = count + quiet * 2;
+    var cell = Math.max(1, Math.floor(264 / total));
+    var dim = cell * total;
+    canvas.width = dim; canvas.height = dim;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, dim, dim);
+    ctx.fillStyle = "#000000";
+    for(var r=0;r<count;r++){
+      for(var c=0;c<count;c++){
+        if(qr.isDark(r, c)) ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
+      }
+    }
+    return true;
+  }catch(e){ return false; }
+}
+async function wcShowQr(uri){
+  wcUri = uri;
+  wcShowPanel();
+  $("wmWcErr").style.display = "none";
+  $("wmWcActions").style.display = "";
+  var open = $("wmWcOpen"); if(open) open.setAttribute("href", uri);
+  wcSetStatus("Scan with your wallet app, then approve GIWA Sepolia (chain 91342).");
+  var drawn = await renderQrToCanvas(uri);
+  $("wmWcSpin").style.display = "none";
+  if(drawn){
+    $("wmQrBox").style.display = "";
+  } else {
+    wcSetStatus("QR could not be drawn — tap “Open in wallet app” or copy the pairing link into your wallet app.");
+  }
+}
+function copyWcUri(){
+  if(!wcUri){ toast("No pairing link yet — wait for the QR code first."); return; }
+  function done(){ toast("Pairing link copied — paste it into your wallet app's WalletConnect link/scan screen."); }
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = wcUri; ta.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }
+    catch(_){ toast("Copy was blocked here — use “Open in wallet app” on this device instead."); }
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(wcUri).then(done, fallback);
+  } else { fallback(); }
+}
+function walletErrorMessage(e){
+  if(!e) return "Something went wrong. Please try again.";
+  var code = e.code;
+  var m = String(e.shortMessage || e.reason || e.message || e || "");
+  if(code === 4001 || /user rejected|user denied|rejected the request|cancelled|closed.*modal/i.test(m)) return "You rejected the request in your wallet. No connection was made — tap Connect and approve in your wallet to continue.";
+  if(code === -32002 || /already pending|request already pending/i.test(m)) return "A connection request is already open in your wallet. Switch to your wallet app / extension, approve or reject that request, then try again here.";
+  if(code === 4902 || /unrecognized chain|chain.*not added/i.test(m)) return "GIWA Sepolia is not added to your wallet yet. Go Fun will ask your wallet to add it — approve that prompt and try again.";
+  if(/no accounts|no account was returned|accounts.*empty/i.test(m)) return "Your wallet returned no account. Unlock your wallet, make sure at least one account is available, then try again.";
+  if(/session.*(expired|invalid)|no matching key|pairing.*expired/i.test(m)) return "That WalletConnect session expired. Start a new QR pairing and scan it again with your wallet app.";
+  if(/insufficient funds/i.test(m)) return "Insufficient ETH balance for gas / fees on GIWA Sepolia. Get test ETH from the faucet and try again.";
+  return errMsg(e);
+}
+function wcEthereumProviderGlobal(){
+  // The UMD build exposes window["@walletconnect/ethereum-provider"].EthereumProvider;
+  // some builds also set window.EthereumProvider. Support both.
+  try{
+    var g = window["@walletconnect/ethereum-provider"];
+    if(g && g.EthereumProvider) return g.EthereumProvider;
+    if(g && typeof g.init === "function") return g;
+  }catch(_){}
+  if(window.EthereumProvider) return window.EthereumProvider;
+  return null;
+}
+async function loadWalletConnectLibrary(){
+  var existing = wcEthereumProviderGlobal();
+  if(existing) return existing;
+  var lastErr = null;
+  for(var i=0;i<WC_CDN_URLS.length;i++){
+    try{
+      await loadScriptWithTimeout(WC_CDN_URLS[i], 20000);
+      var loaded = wcEthereumProviderGlobal();
+      if(loaded) return loaded;
+      lastErr = new Error("WalletConnect library loaded but did not initialize (" + WC_CDN_URLS[i] + ")");
+    }catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error("Failed to load the WalletConnect library from every mirror. Check your connection and try again.");
+}
+async function getWalletConnectProvider(){
+  if(wcProviderInstance) return wcProviderInstance;
+  var EthereumProvider = await loadWalletConnectLibrary();
+  wcProviderInstance = await EthereumProvider.init({
+    projectId: WC_PROJECT_ID,
+    chains: [CHAIN_ID],
+    optionalChains: [CHAIN_ID],
+    // Our own QR (rendered in this dialog from the display_uri event) instead
+    // of WalletConnect's overlay modal, which does not render reliably inside
+    // the app webview / artifact iframe.
+    showQrModal: false,
+    rpcMap: { 91342: RPCS[0] },
+    metadata: { name: "Go Fun", description: "Launch and trade tokens on GIWA Sepolia", url: "https://giwa.io", icons: [] }
+  });
+  try{
+    wcProviderInstance.on("display_uri", function(uri){ if(uri) wcShowQr(uri); });
+    wcProviderInstance.on("disconnect", function(){ if(activeProvider === wcProviderInstance) disconnectWallet(true); });
+    wcProviderInstance.on("accountsChanged", function(accts){ if(!accts || !accts.length){ if(activeProvider === wcProviderInstance) disconnectWallet(true); } });
+    wcProviderInstance.on("chainChanged", function(){ /* chain guard in connect flow handles switching; reload keeps state consistent */ });
+  }catch(_){}
+  return wcProviderInstance;
+}
+async function connectWalletConnect(){
+  if(!WC_PROJECT_ID){
+    var note0 = $("wmWcNote"); if(note0) note0.style.display = "";
+    toast("WalletConnect is not configured on this deployment yet — use a detected wallet above, or open this page in your wallet app's built-in browser.");
+    return;
+  }
+  if(wcBusy){
+    // A pairing is already in flight — just bring its panel (and QR) back.
+    if(wcUri){ wcShowQr(wcUri); }
+    else { wcShowLoading("Contacting the WalletConnect relay… the QR code will appear here as soon as the relay responds."); }
+    return;
+  }
+  wcBusy = true; wcUri = null;
+  wcShowLoading("Loading the WalletConnect library…");
+  var slowTimer = setTimeout(function(){
+    if(wcBusy && !wcUri) wcSetStatus("Still contacting the WalletConnect relay… check your connection. The QR code will appear here as soon as the relay responds — no need to tap again.");
+  }, 20000);
+  try{
+    var provider = await getWalletConnectProvider();
+    // provider.connect() asks the relay for a pairing; the URI arrives via the
+    // display_uri listener (registered in getWalletConnectProvider) and is
+    // drawn as a QR code in this dialog. If a live session already exists it
+    // resolves without a new QR.
+    var hasSession = false;
+    try{ hasSession = !!(provider.session && provider.accounts && provider.accounts.length); }catch(_){}
+    if(!hasSession){
+      if(!wcUri) wcSetStatus("Contacting the WalletConnect relay… the QR code will appear here in a moment.");
+      await provider.connect();
+    }
+    clearTimeout(slowTimer);
+    wcBusy = false;
+    closeWalletModal();
+    await connectWithProvider(provider, "walletconnect");
+  }catch(e){
+    clearTimeout(slowTimer);
+    wcBusy = false;
+    var msg = walletErrorMessage(e);
+    wcShowError(msg + " You can also open this page inside your wallet app's built-in browser, where the wallet is detected directly.");
+    toast("WalletConnect: " + msg);
+  }
+}
+async function tryRestoreWalletSession(){
+  try{ if(sessionStorage.getItem(WALLET_DISCONNECTED_KEY) === "1") return; }catch(_){}
+  var savedId = "";
+  try{ savedId = sessionStorage.getItem(WALLET_CHOICE_KEY) || ""; }catch(_){}
+  if(!savedId) return;
+  try{ window.dispatchEvent(new Event("eip6963:requestProvider")); }catch(_){}
+  await sleep(350);
+  if(savedId === "walletconnect"){
+    if(!WC_PROJECT_ID) return;
+    try{
+      var wp = await getWalletConnectProvider();
+      var accts = [];
+      try{ accts = wp.accounts || []; }catch(_){}
+      // Only restore silently when WalletConnect still holds a live session.
+      if(accts && accts.length){
+        await connectWithProvider(wp, "walletconnect", { silent: true });
+      }
+    }catch(_){ /* no live WC session — user can reconnect with a fresh QR */ }
+    return;
+  }
+  var list = detectProviders();
+  for(var i=0;i<list.length;i++){
+    if(list[i].id === savedId){
+      try{
+        var accts2 = await list[i].provider.request({ method: "eth_accounts" });
+        if(accts2 && accts2.length){
+          await connectWithProvider(list[i].provider, savedId, { silent: true });
+        }
+      }catch(_){}
+      return;
+    }
+  }
+}
+
+</script>
+</body>
+</body>
+</html>
