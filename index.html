@@ -552,8 +552,9 @@
         <div class="card">
           <div class="chart-head">
             <div>
-              <div style="font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.05em"><span id="chartSym">TOKEN</span> / WETH</div>
-              <div class="chart-price" id="chartPrice">—</div>
+              <div style="font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.05em"><span id="chartSym">TOKEN</span> / USD</div>
+              <div class="chart-price" id="chartPrice">— USD</div>
+              <div class="chart-sub" id="chartEthPrice">— WETH per token</div>
               <div class="chart-sub"><span id="chartChange">session change —</span> · <span id="chartSamples">0 samples</span></div>
             </div>
             <div class="tfrow" role="group" aria-label="Chart timeframe">
@@ -2236,9 +2237,27 @@ function setExploreView(v){
 function loadMoreExplore(){ exploreLimit += 8; renderExplore(); }
 if($("searchInput")) $("searchInput").addEventListener("input", function(){ exploreLimit = 8; renderExplore(); });
 
-// ================= LIVE CHART =================
-var chartSeries = {};   // curve address -> [{t, p}]
+// ================= LIVE USD CANDLE CHART =================
+var chartSeries = {};   // curve address -> [{t, p, usd}]
 var chartCurve = null, chartTf = 0; // minutes; 0 = all session
+var ethUsdPrice = 0, ethUsdUpdatedAt = 0;
+async function refreshEthUsd(){
+  if(ethUsdPrice && Date.now()-ethUsdUpdatedAt < 45000) return ethUsdPrice;
+  var endpoints=[
+    async function(){ var r=await fetch("https://api.binance.com/api/v3/ticker/price?symbol=ETHUSDT",{cache:"no-store"}); if(!r.ok) throw new Error("Binance"); var j=await r.json(); return Number(j.price); },
+    async function(){ var r=await fetch("https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd",{cache:"no-store"}); if(!r.ok) throw new Error("CoinGecko"); var j=await r.json(); return Number(j.ethereum.usd); }
+  ];
+  for(var i=0;i<endpoints.length;i++){
+    try{ var p=await endpoints[i](); if(isFinite(p)&&p>0){ ethUsdPrice=p; ethUsdUpdatedAt=Date.now(); return p; } }catch(_){}
+  }
+  return ethUsdPrice || 0;
+}
+function fmtUsd(v){
+  if(!isFinite(v)||v<=0) return "—";
+  if(v>=1) return "$"+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:6});
+  if(v>=0.0001) return "$"+v.toFixed(8).replace(/0+$/,"").replace(/[.]$/,"");
+  return "$"+v.toExponential(4);
+}
 function startChartFor(addr){
   chartCurve = addr;
   if(!chartSeries[addr]) chartSeries[addr] = [];
@@ -2249,7 +2268,7 @@ function startChartFor(addr){
 async function sampleChart(manual){
   if(!TC || !chartCurve || TC.curve !== chartCurve) return;
   if(TC.status !== 1){
-    $("chartPrice").textContent = "—";
+    $("chartPrice").textContent = "— USD";
     $("chartChange").textContent = "not trading (" + statusShort(TC.status) + ") — sampling paused";
     drawChart();
     return;
@@ -2261,14 +2280,18 @@ async function sampleChart(manual){
     if(!out || out === 0n) return;
     var price = 0.001 / Number(ethers.formatUnits(out, TC.decimals));
     if(!isFinite(price) || price <= 0) return;
+    var usdRate = await refreshEthUsd();
+    var usdPrice = usdRate ? price * usdRate : 0;
     var arr = chartSeries[chartCurve];
-    arr.push({ t: Date.now(), p: price });
+    arr.push({ t: Date.now(), p: price, usd: usdPrice });
     if(arr.length > 720) arr.splice(0, arr.length - 720);
     $("chartSym").textContent = TC.symbol || "TOKEN";
-    $("chartPrice").textContent = price.toExponential(4) + " WETH";
+    $("chartPrice").textContent = usdPrice ? fmtUsd(usdPrice) : "USD unavailable";
+    $("chartEthPrice").textContent = price.toExponential(4) + " WETH per token" + (usdRate ? " · ETH " + fmtUsd(usdRate) : "");
     var tvPr2 = $("tvPriceCell"); if(tvPr2) tvPr2.textContent = price.toExponential(4) + " WETH";
     if(arr.length > 1){
-      var chg = (arr[arr.length-1].p / arr[0].p - 1) * 100;
+      var first=arr[0].usd||arr[0].p, last=arr[arr.length-1].usd||arr[arr.length-1].p;
+      var chg = (last / first - 1) * 100;
       $("chartChange").textContent = "session change " + (chg >= 0 ? "+" : "") + chg.toFixed(2) + "%";
     } else {
       $("chartChange").textContent = "session change — (first sample)";
@@ -2284,6 +2307,17 @@ function chartPoints(){
   var f = arr.filter(function(pt){ return pt.t >= cut; });
   return f.length ? f : arr;
 }
+function chartCandles(){
+  var pts=chartPoints(), buckets={};
+  pts.forEach(function(pt){
+    if(!pt.usd) return;
+    var p=pt.usd;
+    var key=Math.floor(pt.t/60000)*60000;
+    if(!buckets[key]) buckets[key]={t:key,o:p,h:p,l:p,c:p,n:0};
+    var b=buckets[key]; b.h=Math.max(b.h,p); b.l=Math.min(b.l,p); b.c=p; b.n++;
+  });
+  return Object.keys(buckets).map(function(k){return buckets[k];}).sort(function(a,b){return a.t-b.t;});
+}
 function drawChart(){
   var cv = $("priceChart");
   if(!cv) return;
@@ -2294,44 +2328,42 @@ function drawChart(){
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = "#050505"; ctx.fillRect(0, 0, W, H);
-  var pts = chartPoints();
+  var candles=chartCandles();
   ctx.font = "10px 'JetBrains Mono', monospace";
-  if(pts.length < 2){
-    ctx.fillStyle = "#BDB8A9";
-    ctx.fillText(pts.length === 1 ? "First sample recorded — chart builds as new samples arrive every ~12s." : "Waiting for samples from the on-chain quote…", 14, H/2);
-    if(pts.length === 1){
-      ctx.fillStyle = "#FFD54F";
-      ctx.beginPath(); ctx.arc(W/2, H/2 - 16, 3.5, 0, Math.PI*2); ctx.fill();
-    }
+  if(!candles.length){
+    ctx.fillStyle="#BDB8A9";
+    ctx.fillText("Waiting for on-chain price samples…",14,H/2);
     return;
   }
-  var padL = 8, padR = 64, padT = 14, padB = 20;
-  var min = Infinity, max = -Infinity, t0 = pts[0].t, t1 = pts[pts.length-1].t;
-  pts.forEach(function(pt){ if(pt.p < min) min = pt.p; if(pt.p > max) max = pt.p; });
-  if(max === min){ max = min * 1.001 + 1e-18; min = min * 0.999; }
-  var span = max - min; min -= span * 0.08; max += span * 0.08; span = max - min;
-  if(t1 === t0) t1 = t0 + 1000;
-  function X(t){ return padL + (t - t0) / (t1 - t0) * (W - padL - padR); }
-  function Y(p){ return padT + (1 - (p - min) / span) * (H - padT - padB); }
-  ctx.strokeStyle = "#3A3A3F"; ctx.fillStyle = "#D8D2BE"; ctx.lineWidth = 1;
-  for(var g=0; g<=3; g++){
-    var gy = padT + g * (H - padT - padB) / 3;
-    ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR + 6, gy); ctx.stroke();
-    var val = max - g * span / 3;
-    ctx.fillText(val.toExponential(2), W - padR + 10, gy + 3);
+  var padL=10,padR=78,padT=14,padB=22;
+  var min=Infinity,max=-Infinity;
+  candles.forEach(function(c){min=Math.min(min,c.l);max=Math.max(max,c.h);});
+  if(max===min){max=min*1.002+1e-12;min=Math.max(0,min-(max-min));}
+  var span=max-min; min=Math.max(0,min-span*.1); max+=span*.1; span=max-min;
+  var plotW=W-padL-padR, plotH=H-padT-padB;
+  function X(i){return padL+(i+.5)*plotW/candles.length;}
+  function Y(p){return padT+(1-(p-min)/span)*plotH;}
+  ctx.strokeStyle="#343439";ctx.fillStyle="#D8D2BE";ctx.lineWidth=1;
+  for(var g=0;g<=3;g++){
+    var gy=padT+g*plotH/3, val=max-g*span/3;
+    ctx.beginPath();ctx.moveTo(padL,gy);ctx.lineTo(W-padR+5,gy);ctx.stroke();
+    ctx.fillText(fmtUsd(val),W-padR+9,gy+3);
   }
-  ctx.beginPath();
-  pts.forEach(function(pt, i){ var x = X(pt.t), y = Y(pt.p); if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-  ctx.strokeStyle = "#F5C542"; ctx.lineWidth = 2; ctx.stroke();
-  ctx.lineTo(X(t1), H - padB); ctx.lineTo(X(t0), H - padB); ctx.closePath();
-  ctx.fillStyle = "rgba(245,197,66,0.16)"; ctx.fill();
-  var last = pts[pts.length-1];
-  ctx.fillStyle = "#FFD54F";
-  ctx.beginPath(); ctx.arc(X(last.t), Y(last.p), 3.5, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = "#BDB8A9";
-  ctx.fillText(new Date(t0).toLocaleTimeString("en-US"), padL, H - 6);
-  var lt = new Date(t1).toLocaleTimeString("en-US");
-  ctx.fillText(lt, Math.max(padL, X(t1) - ctx.measureText(lt).width), H - 6);
+  var candleW=Math.max(3,Math.min(13,plotW/candles.length*.62));
+  candles.forEach(function(c,i){
+    var x=X(i), up=c.c>=c.o, color=up?"#4ADE80":"#F87171";
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(x,Y(c.h));ctx.lineTo(x,Y(c.l));ctx.stroke();
+    var top=Y(Math.max(c.o,c.c)), bottom=Y(Math.min(c.o,c.c));
+    var bodyH=Math.max(2,bottom-top);
+    ctx.fillRect(x-candleW/2,top,candleW,bodyH);
+  });
+  var first=candles[0].t,last=candles[candles.length-1].t;
+  ctx.fillStyle="#BDB8A9";
+  var firstLabel=new Date(first).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+  var lastLabel=new Date(last).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+  ctx.fillText(firstLabel,padL,H-6);
+  ctx.fillText(lastLabel,Math.max(padL,W-padR-ctx.measureText(lastLabel).width),H-6);
 }
 function setChartTf(min, btn){
   chartTf = min;
