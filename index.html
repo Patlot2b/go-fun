@@ -10,7 +10,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <style>
   button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.5rem}
   body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
@@ -311,23 +310,6 @@
   @keyframes gofun-ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
   @media(prefers-reduced-motion:reduce){.launch-ticker-track{animation:none;min-width:100%;justify-content:center}.launch-ticker-item:nth-child(2){display:none}}
 
-
-  /* GoFun Chess */
-  .chess-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-  @media(min-width:760px){.chess-card{grid-template-columns:minmax(280px,520px) minmax(190px,1fr);padding:22px;align-items:center}}
-  .chess-board{width:100%;max-width:520px;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border:5px solid #9b7540;border-radius:8px;overflow:hidden;margin:auto;box-shadow:0 12px 30px #0004}
-  .chess-square{border:0;border-radius:0;min-width:0;min-height:0;aspect-ratio:1;padding:0;display:grid;place-items:center;position:relative;font-family:"Segoe UI Symbol","DejaVu Sans",serif;font-size:clamp(22px,7vw,48px);line-height:1;cursor:pointer}
-  .chess-square.light{background:#f0d9b5}.chess-square.dark{background:#b58863}
-  .chess-square.selected{box-shadow:inset 0 0 0 4px #eacb39}
-  .chess-square.lastmove:before{content:"";position:absolute;inset:0;background:#facc1544}
-  .chess-square.target:after{content:"";position:absolute;width:23%;height:23%;border-radius:50%;background:#166534aa}
-  .chess-square.capture:after{content:"";position:absolute;inset:4px;border:4px solid #16653499;border-radius:50%}
-  .chess-piece.white{color:#fffdf4;text-shadow:0 1px 2px #222,1px 1px 1px #222,-1px -1px 1px #222}
-  .chess-piece.black{color:#171717;text-shadow:0 1px 1px #eee}
-  .chess-side{display:grid;gap:12px;align-content:center}
-  .chess-status{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;font-weight:700}
-  .chess-moves{max-height:180px;overflow:auto;color:var(--muted);font:12px var(--mono);line-height:1.8;word-break:break-word}
-  .chess-actions{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -459,24 +441,6 @@
       </div>
     </section>
 
-
-    <section class="blk" id="goFunChess">
-      <div class="sec-head"><div><div class="eyebrow">GO FUN ARCADE</div><h2 style="margin-top:5px">Chess</h2></div><span class="spill grad">Free game</span></div>
-      <div class="chess-card">
-        <div class="chess-board" id="chessBoard" role="group" aria-label="Chess board"></div>
-        <div class="chess-side">
-          <div><h3 style="font-size:21px;margin:0 0 5px">Play Chess</h3><p style="color:var(--muted);margin:0">Main catur klasik melawan teman di perangkat yang sama. Pilih bidak, lalu pilih kotak tujuan.</p></div>
-          <div class="chess-status" id="chessStatus" aria-live="polite">White to move</div>
-          <div class="chess-actions">
-            <button class="btn btn-lime" onclick="chessNewGame()">New game</button>
-            <button class="btn btn-dark" onclick="chessUndo()">Undo</button>
-            <button class="btn btn-dark" onclick="chessFlip()">Flip board</button>
-          </div>
-          <div><span class="chess-points">MOVE HISTORY</span><div class="chess-moves" id="chessMoves">No moves yet</div></div>
-          <span class="hint">Aturan catur lengkap: skak, rokade, en passant, promosi, dan skakmat.</span>
-        </div>
-      </div>
-    </section>
   </div>
 
   <!-- ============ CREATE VIEW ============ -->
@@ -2696,54 +2660,6 @@ async function tryRestoreWalletSession(){
 }
 updateLuckyPoints();
 
-
-/* Local two-player chess powered by chess.js */
-var goFunChess=null, chessSelected=null, chessTargets=[], chessLastMove=null, chessFlipped=false;
-var chessGlyph={wp:"♙",wn:"♘",wb:"♗",wr:"♖",wq:"♕",wk:"♔",bp:"♟",bn:"♞",bb:"♝",br:"♜",bq:"♛",bk:"♚"};
-function chessInit(){if(typeof Chess==="undefined"){var el=document.getElementById("chessStatus");if(el)el.textContent="Chess engine could not load. Refresh the page.";return;}goFunChess=new Chess();chessRender();}
-function chessRender(){
- var board=document.getElementById("chessBoard");if(!board||!goFunChess)return;
- var rows=goFunChess.board(),html="",files="abcdefgh",last=chessLastMove;
- for(var vr=0;vr<8;vr++)for(var vc=0;vc<8;vc++){
-  var r=chessFlipped?7-vr:vr,c=chessFlipped?7-vc:vc,sq=files[c]+(8-r),piece=rows[r][c],light=(r+c)%2===0;
-  var selected=chessSelected===sq,target=chessTargets.some(function(m){return m.to===sq;}),capture=target&&!!piece;
-  var cls="chess-square "+(light?"light":"dark")+(selected?" selected":"")+(target?(capture?" capture":" target"):"")+(last&&(last.from===sq||last.to===sq)?" lastmove":"");
-  var glyph=piece?chessGlyph[piece.color+piece.type]:"";
-  html+='<button type="button" class="'+cls+'" data-square="'+sq+'" aria-label="'+sq+(piece?", "+piece.color+" "+piece.type:"")+'"><span class="chess-piece '+(piece&&piece.color==="w"?"white":"black")+'">'+glyph+'</span></button>';
- }
- board.innerHTML=html;
- var status=document.getElementById("chessStatus"),turn=goFunChess.turn()==="w"?"White":"Black",msg=turn+" to move";
- if(goFunChess.is_checkmate())msg="Checkmate — "+(turn==="White"?"Black":"White")+" wins!";
- else if(goFunChess.is_stalemate())msg="Draw — stalemate.";
- else if(goFunChess.is_threefold_repetition())msg="Draw — threefold repetition.";
- else if(goFunChess.is_insufficient_material())msg="Draw — insufficient material.";
- else if(goFunChess.is_draw())msg="Draw.";
- else if(goFunChess.in_check())msg+=" · Check!";
- if(status)status.textContent=msg;
- var hist=goFunChess.history(),moves=[];
- for(var i=0;i<hist.length;i+=2)moves.push((Math.floor(i/2)+1)+". "+hist[i]+(hist[i+1]?" "+hist[i+1]:""));
- var mh=document.getElementById("chessMoves");if(mh)mh.textContent=moves.join("  ")||"No moves yet";
-}
-function chessSquareClick(sq){
- if(!goFunChess||goFunChess.game_over())return;
- var piece=goFunChess.get(sq);
- if(chessSelected){
-  var possible=chessTargets.filter(function(m){return m.to===sq;});
-  if(possible.length){
-   var promo=possible.some(function(m){return m.flags.indexOf("p")!==-1;})?"q":undefined;
-   var result=goFunChess.move({from:chessSelected,to:sq,promotion:promo});
-   if(result){chessLastMove={from:result.from,to:result.to};chessSelected=null;chessTargets=[];chessRender();return;}
-  }
- }
- if(piece&&piece.color===goFunChess.turn()){
-  chessSelected=sq;chessTargets=goFunChess.moves({square:sq,verbose:true});
- }else{chessSelected=null;chessTargets=[];}
- chessRender();
-}
-function chessNewGame(){if(!goFunChess)return;goFunChess.reset();chessSelected=null;chessTargets=[];chessLastMove=null;chessRender();}
-function chessUndo(){if(!goFunChess)return;var m=goFunChess.undo();if(m){chessLastMove=null;chessSelected=null;chessTargets=[];chessRender();}}
-function chessFlip(){chessFlipped=!chessFlipped;chessRender();}
-document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#chessBoard [data-square]");if(b)chessSquareClick(b.getAttribute("data-square"));});
 
 
 </script>
