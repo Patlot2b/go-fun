@@ -2359,7 +2359,7 @@ function renderExplore(){
   var notes = { trending: "Sorted by graduation progress", "new": "Sorted by newest launch first", near: "Sorted by graduation progress", graduated: "Graduated tokens only", top: "Sorted by reserve (WETH)" };
   var sn = $("sortedNote"); if(sn) sn.textContent = notes[exploreFilter] || "";
   var list = filteredExplore();
-  grid.style.gridTemplateColumns = (exploreView === "grid" && list.length === 1) ? "minmax(0,280px)" : "";  grid.style.justifyContent = (exploreView === "grid" && list.length === 1) ? "center" : "";
+  grid.style.gridTemplateColumns = (exploreView === "grid" && list.length === 1) ? "minmax(0,360px)" : "";  grid.style.justifyContent = (exploreView === "grid" && list.length === 1) ? "center" : "";
   var lm = $("loadMoreBtn");
   if(lm) lm.style.display = list.length > exploreLimit ? "" : "none";
   grid.innerHTML = "";
