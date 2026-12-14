@@ -855,7 +855,7 @@ function ownLaunches(){
         if(isBannedPair(e.token, e.curve)) return;
         var k = e.curve.toLowerCase();
         if(seen[k]) return; seen[k] = 1;
-        list.push({ name: e.name || "", symbol: e.symbol || "", token: e.token, curve: e.curve, configId: e.configId || "", desc: e.desc || "", image: (typeof e.image === "string" && e.image.indexOf("data:image/") === 0) ? e.image : "" });
+        list.push({ name: e.name || "", symbol: e.symbol || "", token: e.token, curve: e.curve, configId: e.configId || "", desc: e.desc || "", image: (typeof e.image === "string" && (e.image.indexOf("data:image/") === 0 || e.image.indexOf("https://") === 0)) ? e.image : "" });
       });
     }
   }catch(e){}
@@ -884,7 +884,7 @@ function rememberOwnLaunch(entry){
     if(!Array.isArray(saved)) saved = [];
     var k = entry.curve.toLowerCase();
     saved = saved.filter(function(e){ return !e || String(e.curve || "").toLowerCase() !== k; });
-    saved.push({ name: entry.name || "", symbol: entry.symbol || "", token: entry.token, curve: entry.curve, configId: entry.configId || "", desc: entry.desc || "", image: (typeof entry.image === "string" && entry.image.indexOf("data:image/") === 0) ? entry.image : "" });
+    saved.push({ name: entry.name || "", symbol: entry.symbol || "", token: entry.token, curve: entry.curve, configId: entry.configId || "", desc: entry.desc || "", image: (typeof entry.image === "string" && (entry.image.indexOf("data:image/") === 0 || entry.image.indexOf("https://") === 0)) ? entry.image : "" });
     localStorage.setItem(OWN_LAUNCHES_KEY, JSON.stringify(saved));
   }catch(e){}
 }
@@ -1254,39 +1254,28 @@ async function loadConfig(id){
 }
 
 // ---------- launch ----------
-var tokenImageData = null;     // compressed version embedded in the on-chain metadata URI
-var tokenImageOriginal = null; // full-resolution upload, used for all on-screen previews
-function buildMetadataURI(){
-  var obj = {
-    name: ($("tName").value || "Token").trim(),
-    symbol: ($("tSym").value || "TKN").trim().toUpperCase(),
-    description: ($("tDesc").value || "").trim().slice(0, 400)
-  };
+var tokenImageData = null; // Full-quality local preview until the image is pinned to IPFS
+var tokenImageOriginal = null;
+var tokenImageFile = null;
+function buildMetadataObject(imageUrl){
+  var obj = { name: ($("tName").value || "Token").trim(), symbol: ($("tSym").value || "TKN").trim().toUpperCase(), description: ($("tDesc").value || "").trim().slice(0, 400) };
   var lw = ($("linkWeb").value || "").trim(), lx = ($("linkX").value || "").trim(), lt = ($("linkTg").value || "").trim();
   if(lw) obj.website = lw.slice(0, 120);
   if(lx) obj.twitter = lx.slice(0, 120);
   if(lt) obj.telegram = lt.slice(0, 120);
-  if(tokenImageData) obj.image = tokenImageData;
-  return "data:application/json," + encodeURIComponent(JSON.stringify(obj));
+  if(imageUrl) obj.image = imageUrl;
+  return obj;
 }
+function buildMetadataURI(){ return "data:application/json," + encodeURIComponent(JSON.stringify(buildMetadataObject(""))); }
 function handleImageFile(input){
   var f = input.files && input.files[0];
   if(!f) return;
   if(f.type.indexOf("image/") !== 0){ toast("That file is not an image."); return; }
-  $("imgStatus").textContent = "Processing image…";
+  if(f.size > 4 * 1024 * 1024){ toast("Image must be 4 MB or smaller for upload."); return; }
+  tokenImageFile = f;
+  $("imgStatus").textContent = "Original image ready — it will be uploaded without compression.";
   var reader = new FileReader();
-  reader.onload = function(){
-    // Keep the untouched original for previews so they never look pixelated;
-    // only the metadata copy is compressed to fit the on-chain size limit.
-    tokenImageOriginal = reader.result;
-    tokenImageData = null;
-    showImageThumb();
-    syncPreview();
-    var img = new Image();
-    img.onload = function(){ compressTokenImage(img); };
-    img.onerror = function(){ $("imgStatus").textContent = "Could not read that image — try a different file."; };
-    img.src = reader.result;
-  };
+  reader.onload = function(){ tokenImageOriginal = reader.result; tokenImageData = reader.result; showImageThumb(); syncPreview(); };
   reader.onerror = function(){ $("imgStatus").textContent = "Could not read that file — try again."; };
   reader.readAsDataURL(f);
 }
@@ -1372,6 +1361,7 @@ function compressTokenImage(img){
 function clearImage(){
   tokenImageData = null;
   tokenImageOriginal = null;
+  tokenImageFile = null;
   var inp = $("tImage"); if(inp) inp.value = "";
   $("imgThumb").textContent = "IMG";
   $("imgStatus").textContent = "PNG, JPG, GIF or WebP";
@@ -1414,10 +1404,22 @@ async function doLaunch(){
   var name = ($("tName").value || "").trim();
   var sym = ($("tSym").value || "").trim().toUpperCase();
   if(!name || !sym){ toast("Fill in the token name & symbol first."); return; }
-  var uri = buildMetadataURI();
-  if(uri.length > 2048){ toast("Metadata URI too long (" + uri.length + " > 2048) — shorten the description."); return; }
   busy = true; $("launchBtn").disabled = true;
   try{
+    var imageUrl = "";
+    var uri;
+    if(tokenImageFile){
+      $("imgStatus").textContent = "Uploading original image and metadata to IPFS…";
+      logTo("launchLog", "Uploading original image to IPFS — please wait…");
+      var uploadResponse = await fetch("/api/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: tokenImageData, metadata: buildMetadataObject("") }) });
+      var uploadResult = await uploadResponse.json().catch(function(){ return {}; });
+      if(!uploadResponse.ok || !uploadResult.metadataUri || !uploadResult.imageUrl) throw new Error(uploadResult.error || "IPFS upload failed. Check Vercel PINATA_JWT.");
+      uri = uploadResult.metadataUri;
+      imageUrl = uploadResult.imageUrl;
+      $("imgStatus").textContent = "Original image uploaded to IPFS.";
+      showImageThumb();
+    } else { uri = buildMetadataURI(); }
+    if(uri.length > 2048) throw new Error("Metadata URI exceeds the contract limit.");
     var S = signerContracts();
     var fee = selConfig.poolCreationFee;
     logTo("launchLog", "Sending createLaunch(\"" + esc(name) + "\", \"" + esc(sym) + "\") to the Factory — confirm in your wallet…");
@@ -1437,7 +1439,7 @@ async function doLaunch(){
     } else {
       logTo("launchLog", "🎉 <b>Token launched!</b> Token: " + addrLink(token) + " • Curve: " + addrLink(curve));
       toast("🚀 " + sym + " launched on GIWA Sepolia!");
-      rememberOwnLaunch({ name: name, symbol: sym, token: token, curve: curve, configId: String(selConfigId), desc: ($("tDesc").value || "").trim(), image: tokenImageData || "" });
+      rememberOwnLaunch({ name: name, symbol: sym, token: token, curve: curve, configId: String(selConfigId), desc: ($("tDesc").value || "").trim(), image: imageUrl || "" });
       addMyLaunch(name, sym, token, curve);
       await loadCurve(curve);
       var fb = parseFloat(($("firstBuy").value || "0"));
