@@ -4,6 +4,16 @@
 
 const PINATA = "https://api.pinata.cloud";
 
+function cleanJwt(raw) {
+  if (!raw) return "";
+  let jwt = String(raw).trim();
+  // Tolerate common paste mistakes: surrounding quotes, "Bearer " prefix, whitespace/newlines.
+  jwt = jwt.replace(/^["']|["']$/g, "").trim();
+  jwt = jwt.replace(/^Bearer\s+/i, "").trim();
+  jwt = jwt.replace(/\s+/g, "");
+  return jwt;
+}
+
 async function pinFile(jwt, buffer, filename, contentType) {
   const form = new FormData();
   form.append("file", new Blob([buffer], { type: contentType }), filename);
@@ -13,8 +23,12 @@ async function pinFile(jwt, buffer, filename, contentType) {
     headers: { Authorization: `Bearer ${jwt}` },
     body: form,
   });
-  if (!res.ok) throw new Error(`Pinata file pin failed: ${res.status} ${await res.text()}`);
-  return res.json(); // { IpfsHash, PinSize, Timestamp }
+  const text = await res.text();
+  if (!res.ok) {
+    console.error("Pinata pinFileToIPFS failed", res.status, text.slice(0, 500));
+    throw new Error(`Pinata file pin failed (${res.status}): ${text.slice(0, 300)}`);
+  }
+  return JSON.parse(text);
 }
 
 async function pinJSON(jwt, json, name) {
@@ -26,15 +40,39 @@ async function pinJSON(jwt, json, name) {
     },
     body: JSON.stringify({ pinataContent: json, pinataMetadata: { name } }),
   });
-  if (!res.ok) throw new Error(`Pinata JSON pin failed: ${res.status} ${await res.text()}`);
-  return res.json();
+  const text = await res.text();
+  if (!res.ok) {
+    console.error("Pinata pinJSONToIPFS failed", res.status, text.slice(0, 500));
+    throw new Error(`Pinata JSON pin failed (${res.status}): ${text.slice(0, 300)}`);
+  }
+  return JSON.parse(text);
 }
 
 export default async function handler(req, res) {
+  const jwt = cleanJwt(process.env.PINATA_JWT);
+
+  // Health/auth check: GET /api/upload -> verifies JWT against Pinata without exposing it.
+  if (req.method === "GET") {
+    if (!jwt) return res.status(503).json({ ok: false, error: "PINATA_JWT is not configured" });
+    try {
+      const r = await fetch(`${PINATA}/data/testAuthentication`, {
+        headers: { Authorization: `Bearer ${jwt}` },
+      });
+      const text = await r.text();
+      return res.status(r.ok ? 200 : 502).json({
+        ok: r.ok,
+        pinataStatus: r.status,
+        detail: text.slice(0, 300),
+      });
+    } catch (err) {
+      console.error("Pinata auth check failed", err);
+      return res.status(502).json({ ok: false, error: String(err?.message || err) });
+    }
+  }
+
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
-  const jwt = process.env.PINATA_JWT;
   if (!jwt) {
     return res.status(503).json({ error: "PINATA_JWT is not configured" });
   }
@@ -72,6 +110,7 @@ export default async function handler(req, res) {
       imageGatewayUrl: `https://gateway.pinata.cloud/ipfs/${imgPin.IpfsHash}`,
     });
   } catch (err) {
+    console.error("Upload failed", err);
     return res.status(502).json({ error: String(err?.message || err) });
   }
 }
