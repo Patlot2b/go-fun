@@ -866,9 +866,14 @@ var selConfigId = 174, selConfig = null, cloneMode = false;
 var TC = null;             // trade curve state
 var side = "buy";
 var lastQuote = null;
-// The old built-in GOFUN launch was removed from the site (its image never
-// rendered) — it is filtered out everywhere, including saved local launches.
-var BANNED_TOKENS = { "0x3f26967c5565b81d7cfbd7e9eeca3d7b58e00439": 1 };
+// Removed launches are filtered out everywhere, including saved local
+// launches: the old built-in GOFUN (its image never rendered) and
+// 0x738d…541B (launched with the old compressed data-URI image, so it
+// looked blurry).
+var BANNED_TOKENS = {
+  "0x3f26967c5565b81d7cfbd7e9eeca3d7b58e00439": 1,
+  "0x738d3d6743b58183473ee3a082eea406a36c541b": 1
+};
 var BANNED_CURVES = { "0x94ecd66f897f36f38f6b421d1c935b149d814112": 1 };
 function isBannedPair(token, curve){
   return !!(BANNED_TOKENS[String(token || "").toLowerCase()] || BANNED_CURVES[String(curve || "").toLowerCase()]);
@@ -884,6 +889,12 @@ function ownLaunches(){
     var raw = localStorage.getItem(OWN_LAUNCHES_KEY);
     var saved = raw ? JSON.parse(raw) : [];
     if(Array.isArray(saved)){
+      // Permanently drop banned launches from storage, not just from view.
+      var kept = saved.filter(function(e){ return !(e && isBannedPair(e.token, e.curve)); });
+      if(kept.length !== saved.length){
+        saved = kept;
+        try{ localStorage.setItem(OWN_LAUNCHES_KEY, JSON.stringify(saved)); }catch(_){}
+      }
       saved.forEach(function(e){
         if(!e || !isAddrStr(e.token) || !isAddrStr(e.curve)) return;
         if(isBannedPair(e.token, e.curve)) return;
@@ -912,6 +923,7 @@ function isAllowedCurve(curve){
 }
 function rememberOwnLaunch(entry){
   if(!entry || !isAddrStr(entry.token) || !isAddrStr(entry.curve)) return;
+  if(isBannedPair(entry.token, entry.curve)) return;
   try{
     var raw = localStorage.getItem(OWN_LAUNCHES_KEY);
     var saved = raw ? JSON.parse(raw) : [];
@@ -1313,8 +1325,8 @@ function buildMetadataURI(){
 // Upload the high-quality image + metadata to IPFS via Pinata. The Pinata
 // JWT lives only on the server (same-origin /api/upload endpoint); it is
 // never embedded in this page. Resolves {metadataUri, imageUri,
-// imageGatewayUrl}; rejects if the endpoint is unavailable so the caller
-// can fall back to the compressed data-URI metadata.
+// imageGatewayUrl}; rejects if the endpoint is unavailable, and the
+// caller then stops the launch — there is no compressed fallback.
 async function uploadToPinata(name, sym){
   var payload = {
     image: tokenImageHQ || tokenImageOriginal,
@@ -1514,17 +1526,19 @@ async function doLaunch(){
     if(tokenImageHQ || tokenImageOriginal){
       // Pin the full-quality image + metadata to IPFS first; the token
       // then points at a short ipfs:// metadata URI. If the upload
-      // endpoint is unavailable, launch still goes through with the
-      // compressed data-URI metadata instead of breaking.
+      // fails, STOP the launch: falling back to the compressed data-URI
+      // image is what made earlier token images blurry. Launching
+      // without an image is still allowed (no upload needed).
       $("launchBtn").textContent = "Uploading image…";
       try{
         uploaded = await uploadToPinata(name, sym);
         uri = uploaded.metadataUri;
         var mi = $("metaInfo"); if(mi) mi.value = uri;
       }catch(e){
-        console.warn("Pinata upload unavailable — falling back to on-chain data-URI metadata.", e);
-        uploaded = null;
-        uri = fallbackUri;
+        console.warn("Pinata upload failed — launch stopped, no compressed fallback.", e);
+        logTo("launchLog", "❌ Image upload failed — try again. Launch stopped so the token image does not end up blurry.");
+        toast("Image upload failed — try again");
+        return;
       }
       $("launchBtn").textContent = "Launch Token";
     }
@@ -1548,7 +1562,7 @@ async function doLaunch(){
     } else {
       logTo("launchLog", "🎉 <b>Token launched!</b> Token: " + addrLink(token) + " • Curve: " + addrLink(curve));
       toast("🚀 " + sym + " launched on GIWA Sepolia!");
-      var savedImage = (uploaded && (uploaded.imageUri || uploaded.imageGatewayUrl)) || tokenImageData || "";
+      var savedImage = (uploaded && (uploaded.imageUri || uploaded.imageGatewayUrl)) || "";
       rememberOwnLaunch({ name: name, symbol: sym, token: token, curve: curve, configId: String(selConfigId), desc: ($("tDesc").value || "").trim(), image: savedImage });
       try{
         if(typeof exploreData !== "undefined" && Array.isArray(exploreData)){
