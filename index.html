@@ -152,7 +152,7 @@
   .tcard{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer}
   .tcard:hover{border-color:var(--gold-dark)}
   .tcard-img{aspect-ratio:1/1;background:var(--bg3);display:grid;place-items:center;position:relative;font-size:44px;font-weight:800;color:var(--faint);overflow:hidden}
-  .tcard-img img{width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0}
+  .tcard-img img{width:76%;height:76%;max-width:76%;max-height:76%;object-fit:contain;display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:12px}
   .tcard-img .ovr{position:absolute;top:9px;right:9px;z-index:2}
   .tcard-body{padding:12px 13px 13px;display:flex;flex-direction:column;gap:2px;flex:1}
   .tcard .tname-row{display:flex;align-items:center;gap:7px;min-width:0}
