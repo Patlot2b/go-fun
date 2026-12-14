@@ -959,33 +959,85 @@ function showView(name){
   window.scrollTo({ top: 0, behavior: "auto" });
 }
 
+async function scanPortfolioLaunches(owner){
+  var iface = new ethers.Interface(FACTORY_ABI);
+  var topic = ethers.id("LaunchCreated(address,address,address,uint256,bytes32,uint16,string)");
+  var ownerTopic = ethers.zeroPadValue(owner, 32);
+  var logs = [];
+  var latest = await retry(function(){ return R.provider.getBlockNumber(); }, 2);
+  var from = Math.max(0, latest - 250000);
+  try{
+    var url = EXPLORER + "/api?module=logs&action=getLogs&fromBlock=" + from + "&toBlock=" + latest + "&address=" + FACTORY + "&topic0=" + topic + "&topic3=" + ownerTopic;
+    var response = await fetch(url);
+    var payload = await response.json();
+    if(payload && Array.isArray(payload.result)) logs = payload.result;
+  }catch(_){}
+  if(!logs.length){
+    for(var to=latest; to>=from;){
+      var fromBlock = Math.max(from, to - 4999);
+      try{
+        var part = await R.provider.getLogs({address:FACTORY,topics:[topic,null,null,ownerTopic],fromBlock:fromBlock,toBlock:to});
+        if(part && part.length) logs = logs.concat(part);
+      }catch(e){
+        // A smaller range is safer for RPC providers with strict log limits.
+        var mid = Math.floor((fromBlock + to) / 2);
+        try{
+          var p1 = await R.provider.getLogs({address:FACTORY,topics:[topic,null,null,ownerTopic],fromBlock:mid+1,toBlock:to});
+          var p2 = await R.provider.getLogs({address:FACTORY,topics:[topic,null,null,ownerTopic],fromBlock:fromBlock,toBlock:mid});
+          logs = logs.concat(p1 || [], p2 || []);
+        }catch(_){}
+      }
+      to = fromBlock - 1;
+      if(to >= from) await sleep(120);
+    }
+  }
+  var seen = {}, out = [];
+  logs.sort(function(a,b){ return Number(b.blockNumber || parseInt(b.blockNumber,16)) - Number(a.blockNumber || parseInt(a.blockNumber,16)); });
+  for(var i=0;i<logs.length;i++){
+    try{
+      var parsed = iface.parseLog(logs[i]);
+      if(!parsed || String(parsed.args.creator).toLowerCase() !== owner.toLowerCase()) continue;
+      var token = parsed.args.token, curve = parsed.args.curve, key = token.toLowerCase();
+      if(seen[key] || isBannedPair(token,curve)) continue;
+      seen[key] = true;
+      var meta = await parseMeta(parsed.args.metadataURI);
+      out.push({token:token,curve:curve,name:meta.name || "",symbol:meta.symbol || "",desc:meta.desc || "",image:meta.image || "",configId:parsed.args.configId.toString(),block:logs[i].blockNumber});
+    }catch(_){}
+  }
+  // Include launches saved locally as a fallback if the explorer/RPC has not indexed them yet.
+  ownLaunches().forEach(function(item){
+    if(item && !seen[item.token.toLowerCase()]){
+      seen[item.token.toLowerCase()] = true;
+      out.push({token:item.token,curve:item.curve,name:item.name||"",symbol:item.symbol||"",desc:item.desc||"",image:item.image||"",configId:item.configId||"",block:0});
+    }
+  });
+  return out;
+}
 async function loadPortfolio(){
   var addr=$("portfolioAddress"), ethEl=$("portfolioEth"), wethEl=$("portfolioWeth"), list=$("portfolioTokens"), connect=$("portfolioConnect"), log=$("portfolioLog");
   if(!walletAddr || !R){ if(addr) addr.textContent="Not connected"; if(connect) connect.style.display=""; if(list) list.innerHTML='<p style="color:var(--muted)">Connect wallet to view token balances.</p>'; return; }
   if(addr) addr.textContent=shortAddr(walletAddr);
   if(connect) connect.style.display="none";
-  if(log) log.textContent="Loading balances…";
+  if(log) log.textContent="Loading wallet balances and your on-chain launches…";
   if(list) list.innerHTML="";
   try{
     var vals=await Promise.all([R.provider.getBalance(walletAddr),R.weth.balanceOf(walletAddr)]);
     if(ethEl) ethEl.textContent=fmtEth(vals[0])+" ETH";
     if(wethEl) wethEl.textContent=fmtEth(vals[1])+" WETH";
-    if((!Array.isArray(exploreData) || !exploreData.length) && typeof loadExploreNew==="function") await loadExploreNew(false);
-    var items=Array.isArray(exploreData)?exploreData.slice():[];
-    var seen={}, rows=[];
+    var items=await scanPortfolioLaunches(walletAddr), rows=[];
     for(var i=0;i<items.length;i++){
-      var it=items[i], token=String(it.token||"").toLowerCase();
-      if(!token || seen[token]) continue;
-      seen[token]=true;
+      var it=items[i];
       try{
         var c=R.erc20(it.token);
-        var pair=await Promise.all([c.balanceOf(walletAddr),c.decimals(),c.symbol().catch(function(){return it.symbol||"TOKEN";})]);
-        if(pair[0] > 0n) rows.push({name:it.name||"Token",symbol:pair[2]||it.symbol||"TOKEN",balance:fmtUnits(pair[0],Number(pair[1]),6),address:it.token});
-      }catch(_){}
+        var pair=await Promise.all([c.balanceOf(walletAddr),c.decimals(),c.symbol().catch(function(){return it.symbol||"TOKEN";}),c.name().catch(function(){return it.name||"Token";})]);
+        rows.push({name:it.name||pair[3]||"Token",symbol:pair[2]||it.symbol||"TOKEN",balance:fmtUnits(pair[0],Number(pair[1]),6),address:it.token,curve:it.curve});
+      }catch(e){
+        rows.push({name:it.name||"Launched token",symbol:it.symbol||"TOKEN",balance:"Balance unavailable",address:it.token,curve:it.curve});
+      }
     }
     if(list){
       list.innerHTML="";
-      if(!rows.length){ var empty=document.createElement("p"); empty.style.color="var(--muted)"; empty.textContent="No GoFun launch-token balances found for this wallet."; list.appendChild(empty); }
+      if(!rows.length){ var empty=document.createElement("p"); empty.style.color="var(--muted)"; empty.textContent="No tokens launched by this wallet were found on GIWA Sepolia."; list.appendChild(empty); }
       rows.forEach(function(x){
         var row=document.createElement("div"); row.className="kv"; row.style.padding="10px 0"; row.style.borderBottom="1px solid var(--line)";
         var left=document.createElement("div"), name=document.createElement("b"), meta=document.createElement("div"), amount=document.createElement("b");
@@ -993,9 +1045,10 @@ async function loadPortfolio(){
         left.appendChild(name); left.appendChild(meta); row.appendChild(left); row.appendChild(amount); list.appendChild(row);
       });
     }
-    if(log) log.textContent="Balances updated.";
-  }catch(e){ if(log) log.textContent="Could not load balances. Please try Refresh."; }
+    if(log) log.textContent="Portfolio updated from GIWA Sepolia launch events.";
+  }catch(e){ if(log) log.textContent="Could not load Portfolio. Please try Refresh."; }
 }
+
 function openTrade(curve){
   showView("trade");
   if(curve && (!window.TC || !TC || TC.curve.toLowerCase() !== String(curve).toLowerCase())) loadCurve(curve);
