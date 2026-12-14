@@ -153,7 +153,8 @@
   .tcard:hover{border-color:var(--gold-dark)}
   .tcard-img{height:145px;aspect-ratio:auto;background:var(--bg3);display:grid;place-items:center;position:relative;font-size:44px;font-weight:800;color:var(--faint);overflow:hidden}
   @media(min-width:900px){.tcard-img{height:170px}}
-  .tcard-img img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain!important;display:block;position:absolute;inset:0;border-radius:0}
+  .tcard-img .tcard-img-bg{position:absolute;inset:-12px;background-position:center;background-size:cover;filter:blur(16px) brightness(.48);transform:scale(1.08);pointer-events:none}
+  .tcard-img img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain!important;display:block;position:absolute;inset:0;border-radius:0;z-index:1}
   .tcard-img .ovr{position:absolute;top:9px;right:9px;z-index:2}
   .tcard-body{padding:12px 13px 13px;display:flex;flex-direction:column;gap:2px;flex:1}
   .tcard .tname-row{display:flex;align-items:center;gap:7px;min-width:0}
@@ -919,6 +920,10 @@ function isDisplayableImage(src){
 }
 function setTokenImg(el, src, alt){
   if(!isDisplayableImage(src)) return false;
+  var bg = document.createElement("div");
+  bg.className = "tcard-img-bg";
+  bg.style.backgroundImage = "url(" + JSON.stringify(resolveIpfsUri(src)) + ")";
+  el.appendChild(bg);
   var im = document.createElement("img");
   im.alt = alt || "";
   im.loading = "lazy";
