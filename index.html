@@ -311,15 +311,6 @@
   @media(prefers-reduced-motion:reduce){.launch-ticker-track{animation:none;min-width:100%;justify-content:center}.launch-ticker-item:nth-child(2){display:none}}
 
 
-/* Floating Pepe mascot */
-.pepe-float{position:fixed;right:14px;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:38;width:88px;height:104px;pointer-events:none;animation:pepeBob 3.2s ease-in-out infinite;filter:drop-shadow(0 8px 12px rgba(0,0,0,.35))}
-.pepe-float svg{width:100%;height:100%;overflow:visible}
-.pepe-eye{transform-box:fill-box;transform-origin:center;animation:pepeBlink 5s infinite}
-@keyframes pepeBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-13px) rotate(3deg)}}
-@keyframes pepeBlink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.08)}}
-@media(prefers-reduced-motion:reduce){.pepe-float,.pepe-eye{animation:none}}
-@media(min-width:900px){.pepe-float{right:24px;bottom:24px;width:104px;height:124px}}
-
 </style>
 </head>
 <body>
@@ -2674,20 +2665,7 @@ updateLuckyPoints();
 
 </script>
 
-<div class="pepe-float" aria-hidden="true">
-<svg viewBox="0 0 100 118" role="img">
-<ellipse cx="50" cy="111" rx="29" ry="5" fill="#000" opacity=".22"/>
-<path d="M18 45C10 33 8 13 17 8c10-6 21 9 25 19 5-2 11-2 16 0C62 17 74 2 84 8c9 5 7 25-1 37 8 10 10 26 5 39-6 18-21 27-38 27S18 102 12 84c-5-13-2-29 6-39Z" fill="#78B85A" stroke="#315C35" stroke-width="3"/>
-<path d="M18 42C10 27 13 13 19 12c8-2 17 11 19 20M82 42c8-15 5-29-1-30-8-2-17 11-19 20" fill="#8BCB69" stroke="#315C35" stroke-width="3"/>
-<ellipse cx="36" cy="48" rx="11" ry="14" fill="#F2E8C8" stroke="#315C35" stroke-width="2"/>
-<ellipse cx="65" cy="48" rx="11" ry="14" fill="#F2E8C8" stroke="#315C35" stroke-width="2"/>
-<ellipse class="pepe-eye" cx="39" cy="50" rx="3.2" ry="6" fill="#20251D"/>
-<ellipse class="pepe-eye" cx="62" cy="50" rx="3.2" ry="6" fill="#20251D"/>
-<path d="M27 72c8-7 38-7 46 0-3 13-13 19-23 19S30 85 27 72Z" fill="#E6B7A0" stroke="#315C35" stroke-width="2.5"/>
-<path d="M33 74c10 4 24 4 34 0" fill="none" stroke="#704A42" stroke-width="2" stroke-linecap="round"/>
-<path d="M24 96c8 7 18 10 26 10s18-3 26-10" fill="none" stroke="#315C35" stroke-width="3" stroke-linecap="round"/>
-</svg>
-</div>
+
 
 </body>
 </body>
