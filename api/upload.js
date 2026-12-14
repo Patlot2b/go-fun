@@ -1,7 +1,7 @@
 // Vercel serverless endpoint: pins the original image and token metadata to IPFS.
-export const config = { api: { bodyParser: { sizeLimit: "6mb" } } };
 
-export default async function handler(req, res) {
+
+async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -35,3 +35,6 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: error && error.message ? error.message : "Upload failed." });
   }
 }
+
+module.exports = handler;
+module.exports.config = { api: { bodyParser: { sizeLimit: "6mb" } } };
