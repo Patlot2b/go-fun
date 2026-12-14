@@ -855,7 +855,7 @@ function ownLaunches(){
         if(isBannedPair(e.token, e.curve)) return;
         var k = e.curve.toLowerCase();
         if(seen[k]) return; seen[k] = 1;
-        list.push({ name: e.name || "", symbol: e.symbol || "", token: e.token, curve: e.curve, configId: e.configId || "", desc: e.desc || "", image: (typeof e.image === "string" && (/^data:image\\//i.test(e.image) || /^https:\\/\\//i.test(e.image))) ? e.image : "" });
+        list.push({ name: e.name || "", symbol: e.symbol || "", token: e.token, curve: e.curve, configId: e.configId || "", desc: e.desc || "", image: (typeof e.image === "string" && (e.image.indexOf("data:image/") === 0 || e.image.indexOf("https://") === 0)) ? e.image : "" });
       });
     }
   }catch(e){}
@@ -884,7 +884,7 @@ function rememberOwnLaunch(entry){
     if(!Array.isArray(saved)) saved = [];
     var k = entry.curve.toLowerCase();
     saved = saved.filter(function(e){ return !e || String(e.curve || "").toLowerCase() !== k; });
-    saved.push({ name: entry.name || "", symbol: entry.symbol || "", token: entry.token, curve: entry.curve, configId: entry.configId || "", desc: entry.desc || "", image: (typeof entry.image === "string" && entry.image.indexOf("data:image/") === 0) ? entry.image : "" });
+    saved.push({ name: entry.name || "", symbol: entry.symbol || "", token: entry.token, curve: entry.curve, configId: entry.configId || "", desc: entry.desc || "", image: (typeof entry.image === "string" && (entry.image.indexOf("data:image/") === 0 || entry.image.indexOf("https://") === 0)) ? entry.image : "" });
     localStorage.setItem(OWN_LAUNCHES_KEY, JSON.stringify(saved));
   }catch(e){}
 }
