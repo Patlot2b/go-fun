@@ -1344,11 +1344,23 @@ async function uploadToPinata(name, sym){
       body: JSON.stringify(payload),
       signal: ctrl ? ctrl.signal : undefined
     });
-    if(!res.ok) throw new Error("upload endpoint returned " + res.status);
-    var data = await res.json();
-    if(!data || typeof data.metadataUri !== "string" ||
+    var raw = "";
+    try{ raw = await res.text(); }catch(_){}
+    var data = null;
+    try{ data = raw ? JSON.parse(raw) : null; }catch(_){}
+    if(!res.ok || !data || typeof data.metadataUri !== "string" ||
        (data.metadataUri.indexOf("ipfs://") !== 0 && data.metadataUri.indexOf("https://") !== 0)){
-      throw new Error("upload endpoint returned no metadataUri");
+      // Surface the server's own error detail (e.g. "Pinata file pin
+      // failed (401): …") instead of a bare status code, so the real
+      // cause is visible in the launch log and toast.
+      var detail = data && (data.error || data.message || data.detail);
+      if(detail && typeof detail === "object"){
+        detail = detail.message || detail.error || detail.reason || JSON.stringify(detail);
+      }
+      if(!detail && raw && !data) detail = raw.trim();
+      detail = detail ? String(detail).slice(0, 500) : "";
+      throw new Error(detail || ("upload endpoint returned " + res.status +
+        (res.ok ? " with no metadataUri" : "")));
     }
     return data;
   } finally {
@@ -1535,9 +1547,10 @@ async function doLaunch(){
         uri = uploaded.metadataUri;
         var mi = $("metaInfo"); if(mi) mi.value = uri;
       }catch(e){
-        console.warn("Pinata upload failed — launch stopped, no compressed fallback.", e);
-        logTo("launchLog", "❌ Image upload failed — try again. Launch stopped so the token image does not end up blurry.");
-        toast("Image upload failed — try again");
+        var uploadDetail = (e && e.message) ? String(e.message) : String(e || "unknown error");
+        console.error("Pinata upload failed — launch stopped, no compressed fallback.", e);
+        logTo("launchLog", "❌ Image upload failed: " + esc(uploadDetail) + " — try again. Launch stopped so the token image does not end up blurry.");
+        toast("Image upload failed: " + uploadDetail.slice(0, 200));
         return;
       }
       $("launchBtn").textContent = "Launch Token";
