@@ -14,6 +14,29 @@ function cleanJwt(raw) {
   return jwt;
 }
 
+// Pinata V3 upload (public network). Newer/scoped keys may pass
+// testAuthentication yet lack the legacy pinFileToIPFS/pinJSONToIPFS
+// scopes; V3 needs org:files:write instead. Returns a CID.
+async function uploadV3(jwt, buffer, filename, contentType) {
+  const form = new FormData();
+  form.append("network", "public");
+  form.append("file", new Blob([buffer], { type: contentType }), filename);
+  form.append("name", filename);
+  const res = await fetch("https://uploads.pinata.cloud/v3/files", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${jwt}` },
+    body: form,
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    console.error("Pinata V3 upload failed", res.status, text.slice(0, 500));
+    throw new Error(`Pinata V3 upload failed (${res.status}): ${text.slice(0, 300)}`);
+  }
+  const cid = JSON.parse(text)?.data?.cid;
+  if (!cid) throw new Error("Pinata V3 upload returned no CID");
+  return cid;
+}
+
 async function pinFile(jwt, buffer, filename, contentType) {
   const form = new FormData();
   form.append("file", new Blob([buffer], { type: contentType }), filename);
@@ -24,11 +47,15 @@ async function pinFile(jwt, buffer, filename, contentType) {
     body: form,
   });
   const text = await res.text();
-  if (!res.ok) {
-    console.error("Pinata pinFileToIPFS failed", res.status, text.slice(0, 500));
-    throw new Error(`Pinata file pin failed (${res.status}): ${text.slice(0, 300)}`);
+  if (res.ok) return JSON.parse(text);
+  console.error("Pinata pinFileToIPFS failed, trying V3", res.status, text.slice(0, 500));
+  try {
+    return { IpfsHash: await uploadV3(jwt, buffer, filename, contentType) };
+  } catch (v3err) {
+    throw new Error(
+      `Pinata file pin failed (${res.status}): ${text.slice(0, 200)} | ${v3err.message}`
+    );
   }
-  return JSON.parse(text);
 }
 
 async function pinJSON(jwt, json, name) {
@@ -41,11 +68,16 @@ async function pinJSON(jwt, json, name) {
     body: JSON.stringify({ pinataContent: json, pinataMetadata: { name } }),
   });
   const text = await res.text();
-  if (!res.ok) {
-    console.error("Pinata pinJSONToIPFS failed", res.status, text.slice(0, 500));
-    throw new Error(`Pinata JSON pin failed (${res.status}): ${text.slice(0, 300)}`);
+  if (res.ok) return JSON.parse(text);
+  console.error("Pinata pinJSONToIPFS failed, trying V3", res.status, text.slice(0, 500));
+  try {
+    const buffer = Buffer.from(JSON.stringify(json), "utf8");
+    return { IpfsHash: await uploadV3(jwt, buffer, name, "application/json") };
+  } catch (v3err) {
+    throw new Error(
+      `Pinata JSON pin failed (${res.status}): ${text.slice(0, 200)} | ${v3err.message}`
+    );
   }
-  return JSON.parse(text);
 }
 
 export default async function handler(req, res) {
