@@ -480,6 +480,16 @@
   .how-card[role="link"]:hover,.how-card[role="link"]:focus-visible{transform:translateY(-3px);border-color:rgba(245,197,66,.65);box-shadow:0 12px 32px rgba(0,0,0,.28),0 0 22px rgba(245,197,66,.08);outline:none}
   button.how-link{display:inline-block;padding:0;border:0;background:transparent;cursor:pointer;font:inherit;font:700 9px var(--mono);letter-spacing:.12em;color:#D6B34E;text-align:left}
   button.how-link:hover{color:#FFE38A}
+
+  /* Explorer welcome intro */
+  .explorer-welcome{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 35%,rgba(245,197,66,.16),transparent 55%),#090909}
+  .explorer-welcome.open{display:flex;animation:explorerFade .35s ease both}
+  .explorer-welcome-card{width:min(100%,560px);padding:clamp(28px,7vw,54px) 24px;text-align:center;border:1px solid rgba(245,197,66,.48);border-radius:26px;background:linear-gradient(155deg,#211b0d,#101010 62%);box-shadow:0 24px 90px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
+  .explorer-welcome-brand{font:800 13px var(--mono);letter-spacing:.28em;color:#F5C542;margin-bottom:24px}
+  .explorer-welcome h2{font-size:clamp(32px,8vw,54px);line-height:1.04;letter-spacing:-.05em;color:#fff;margin:0 0 16px}
+  .explorer-welcome p{color:#C8C0AE;font-size:15px;line-height:1.7;margin:0 auto 28px;max-width:390px}
+  .explorer-welcome .sdk-line{display:block;color:#E8BD45;font:700 10px var(--mono);letter-spacing:.16em;margin-top:26px}
+  @keyframes explorerFade{from{opacity:0}to{opacity:1}}
 </style>
 </head>
 <body>
@@ -908,6 +918,17 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="explorer-welcome" id="explorerWelcome" role="dialog" aria-modal="true" aria-labelledby="explorerWelcomeTitle">
+  <div class="explorer-welcome-card">
+    <div class="explorer-welcome-brand">GO FUN</div>
+    <h2 id="explorerWelcomeTitle">LET THE<br>FUN BEGIN.</h2>
+    <p>Explore. Create. Trade. Enjoy your fun.</p>
+    <button class="btn btn-lime btn-full" id="enterExplorerBtn" type="button">Enter Explorer</button>
+    <span class="sdk-line">POWERED BY AMMORA SDK</span>
+  </div>
+</div>
+
 
 <script>
 // ================= GO FUN — GAMAPAD-STYLE MOBILE UI =================
@@ -2961,6 +2982,27 @@ async function tryRestoreWalletSession(){
 </script>
 
 
+
+
+<script>
+(function(){
+  var explorerLink=document.getElementById("heroExplorer");
+  var welcome=document.getElementById("explorerWelcome");
+  var enter=document.getElementById("enterExplorerBtn");
+  if(!explorerLink||!welcome||!enter)return;
+  var destination=explorerLink.href;
+  explorerLink.addEventListener("click",function(event){
+    event.preventDefault();
+    welcome.classList.add("open");
+    document.body.classList.add("lock");
+  });
+  enter.addEventListener("click",function(){
+    welcome.classList.remove("open");
+    document.body.classList.remove("lock");
+    window.open(destination,"_blank","noopener");
+  });
+})();
+</script>
 
 </body>
 </body>
