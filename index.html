@@ -536,8 +536,8 @@
     <div class="hero">
       <div class="eyebrow">GIWA Sepolia</div>
       <div class="hero-cta" style="margin:0 0 18px">
-        <a class="btn btn-light" href="https://faucet.giwa.io" target="_blank" rel="noopener noreferrer">Faucet ↗</a>
-        <a class="btn btn-light" href="https://sepolia-bridge.giwa.io/" target="_blank" rel="noopener noreferrer">Bridge ↗</a>
+        <a class="btn btn-light" href="https://faucet.giwa.io" target="_blank" rel="noopener noreferrer">Faucet </a>
+        <a class="btn btn-light" href="https://sepolia-bridge.giwa.io/" target="_blank" rel="noopener noreferrer">Bridge </a>
       </div>
       <div class="gold-stage">
         <div class="gold-stage-copy">
@@ -545,7 +545,7 @@
           <h2>Make it yours.<br><em>Make it move.</em></h2>
           <p>Discover new launches, create a token, and trade on GIWA Sepolia — all in one place. <span class="sdk-credit">Powered by Ammora SDK.</span></p>
           <div class="stage-actions">
-            <button class="btn btn-lime" onclick="showView('create')">Start a launch <span>↗</span></button>
+            <button class="btn btn-lime" onclick="showView('create')">Start a launch <span></span></button>
             <span class="stage-note">NO GATEKEEPERS. JUST GOOD FUN.</span>
           </div>
         </div>
@@ -572,7 +572,7 @@
         </div>
         <div class="feat-actions">
           <button class="btn btn-lime" onclick="tradeFeatured()">Trade This Token</button>
-          <a class="btn btn-ghost" id="heroExplorer" href="https://sepolia-explorer.giwa.io" target="_blank" rel="noopener">Explorer ↗</a>
+          <a class="btn btn-ghost" id="heroExplorer" href="https://sepolia-explorer.giwa.io" target="_blank" rel="noopener">Explorer </a>
         </div>
       </div>
     </div>
@@ -618,9 +618,9 @@
     <section class="how-section" aria-label="How GoFun works">
       <div class="how-heading"><span class="stage-kicker"><i></i> SIMPLE BY DESIGN</span><h2>From idea to on-chain.</h2><p>Everything you need to explore the next community token.</p></div>
       <div class="how-grid">
-        <article class="how-card" role="link" tabindex="0" onclick="document.getElementById('allLaunches').scrollIntoView({behavior:'smooth'})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('allLaunches').scrollIntoView({behavior:'smooth'})}"><span class="how-num">01</span><div class="how-icon">✦</div><h3>Discover</h3><p>Find fresh community tokens and follow their progress on the bonding curve.</p><button type="button" class="how-link" onclick="event.stopPropagation();document.getElementById('allLaunches').scrollIntoView({behavior:'smooth'})">EXPLORE THE FEED ↗</button></article>
-        <article class="how-card featured-how" role="link" tabindex="0" onclick="showView('create')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('create')}"><span class="how-num">02</span><div class="how-icon">◈</div><h3>Create</h3><p>Give your idea a name, ticker, image, and launch it on GIWA Sepolia.</p><button type="button" class="how-link" onclick="event.stopPropagation();showView('create')">MAKE A TOKEN ↗</button></article>
-        <article class="how-card" role="link" tabindex="0" onclick="showView('trade')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('trade')}"><span class="how-num">03</span><div class="how-icon">↗</div><h3>Trade</h3><p>Open a token market, review live pricing, and trade directly from your wallet.</p><button type="button" class="how-link" onclick="event.stopPropagation();showView('trade')">VIEW MARKETS ↗</button></article>
+        <article class="how-card" role="link" tabindex="0" onclick="document.getElementById('allLaunches').scrollIntoView({behavior:'smooth'})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('allLaunches').scrollIntoView({behavior:'smooth'})}"><span class="how-num">01</span><div class="how-icon">✦</div><h3>Discover</h3><p>Find fresh community tokens and follow their progress on the bonding curve.</p><button type="button" class="how-link" onclick="event.stopPropagation();document.getElementById('allLaunches').scrollIntoView({behavior:'smooth'})">EXPLORE THE FEED </button></article>
+        <article class="how-card featured-how" role="link" tabindex="0" onclick="showView('create')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('create')}"><span class="how-num">02</span><div class="how-icon">◈</div><h3>Create</h3><p>Give your idea a name, ticker, image, and launch it on GIWA Sepolia.</p><button type="button" class="how-link" onclick="event.stopPropagation();showView('create')">MAKE A TOKEN </button></article>
+        <article class="how-card" role="link" tabindex="0" onclick="showView('trade')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('trade')}"><span class="how-num">03</span><div class="how-icon"></div><h3>Trade</h3><p>Open a token market, review live pricing, and trade directly from your wallet.</p><button type="button" class="how-link" onclick="event.stopPropagation();showView('trade')">VIEW MARKETS </button></article>
       </div>
     </section>
 
@@ -1375,7 +1375,7 @@ function logTo(id, msg){
   el.innerHTML += "[" + time + "] " + msg + "\n";
   el.scrollTop = el.scrollHeight;
 }
-function txLink(hash){ return '<a href="' + EXPLORER + '/tx/' + hash + '" target="_blank" rel="noopener">' + hash.slice(0,10) + '…' + hash.slice(-6) + ' ↗</a>'; }
+function txLink(hash){ return '<a href="' + EXPLORER + '/tx/' + hash + '" target="_blank" rel="noopener">' + hash.slice(0,10) + '…' + hash.slice(-6) + ' </a>'; }
 function addrLink(a){ return '<a class="xlink" href="' + EXPLORER + '/address/' + a + '" target="_blank" rel="noopener">' + shortAddr(a) + '</a>'; }
 function errMsg(e){
   if(!e) return "unknown error";
