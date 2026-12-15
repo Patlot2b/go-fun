@@ -588,15 +588,6 @@
       <div class="toprow" id="topTokens"><p style="color:var(--muted);font-size:14px">Loading top tokens from chain…</p></div>
     </section>
 
-    <section class="how-section" aria-label="How GoFun works">
-      <div class="how-heading"><span class="stage-kicker"><i></i> SIMPLE BY DESIGN</span><h2>From idea to on-chain.</h2><p>Everything you need to explore the next community token.</p></div>
-      <div class="how-grid">
-        <article class="how-card" role="link" tabindex="0" onclick="document.getElementById('allLaunches').scrollIntoView({behavior:'smooth'})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('allLaunches').scrollIntoView({behavior:'smooth'})}"><span class="how-num">01</span><div class="how-icon">✦</div><h3>Discover</h3><p>Find fresh community tokens and follow their progress on the bonding curve.</p><button type="button" class="how-link" onclick="event.stopPropagation();document.getElementById('allLaunches').scrollIntoView({behavior:'smooth'})">EXPLORE THE FEED ↗</button></article>
-        <article class="how-card featured-how" role="link" tabindex="0" onclick="showView('create')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('create')}"><span class="how-num">02</span><div class="how-icon">◈</div><h3>Create</h3><p>Give your idea a name, ticker, image, and launch it on GIWA Sepolia.</p><button type="button" class="how-link" onclick="event.stopPropagation();showView('create')">MAKE A TOKEN ↗</button></article>
-        <article class="how-card" role="link" tabindex="0" onclick="showView('trade')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('trade')}"><span class="how-num">03</span><div class="how-icon">↗</div><h3>Trade</h3><p>Open a token market, review live pricing, and trade directly from your wallet.</p><button type="button" class="how-link" onclick="event.stopPropagation();showView('trade')">VIEW MARKETS ↗</button></article>
-      </div>
-    </section>
-
     <section class="blk" id="allLaunches">
       <div class="sec-head">
         <h2>All launches</h2>
@@ -623,6 +614,17 @@
         <button class="btn btn-dark" id="loadMoreBtn" style="display:none" onclick="loadMoreExplore()">Load more ↓</button>
       </div>
     </section>
+
+    <section class="how-section" aria-label="How GoFun works">
+      <div class="how-heading"><span class="stage-kicker"><i></i> SIMPLE BY DESIGN</span><h2>From idea to on-chain.</h2><p>Everything you need to explore the next community token.</p></div>
+      <div class="how-grid">
+        <article class="how-card" role="link" tabindex="0" onclick="document.getElementById('allLaunches').scrollIntoView({behavior:'smooth'})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('allLaunches').scrollIntoView({behavior:'smooth'})}"><span class="how-num">01</span><div class="how-icon">✦</div><h3>Discover</h3><p>Find fresh community tokens and follow their progress on the bonding curve.</p><button type="button" class="how-link" onclick="event.stopPropagation();document.getElementById('allLaunches').scrollIntoView({behavior:'smooth'})">EXPLORE THE FEED ↗</button></article>
+        <article class="how-card featured-how" role="link" tabindex="0" onclick="showView('create')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('create')}"><span class="how-num">02</span><div class="how-icon">◈</div><h3>Create</h3><p>Give your idea a name, ticker, image, and launch it on GIWA Sepolia.</p><button type="button" class="how-link" onclick="event.stopPropagation();showView('create')">MAKE A TOKEN ↗</button></article>
+        <article class="how-card" role="link" tabindex="0" onclick="showView('trade')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showView('trade')}"><span class="how-num">03</span><div class="how-icon">↗</div><h3>Trade</h3><p>Open a token market, review live pricing, and trade directly from your wallet.</p><button type="button" class="how-link" onclick="event.stopPropagation();showView('trade')">VIEW MARKETS ↗</button></article>
+      </div>
+    </section>
+
+
 
   </div>
 
