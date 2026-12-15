@@ -487,8 +487,6 @@
     <nav class="nav">
       <a data-nav="trade" onclick="showView('trade')">Trade</a>
       <a data-nav="claim" onclick="showView('claim')">Claim fees</a>
-      <a href="https://faucet.giwa.io" target="_blank" rel="noopener noreferrer">Faucet ↗</a>
-      <a href="https://sepolia-bridge.giwa.io/" target="_blank" rel="noopener noreferrer">Bridge ↗</a>
     </nav>
     <div class="searchbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><input type="text" id="searchInput" placeholder="Search tokens" aria-label="Search tokens"></div>
     <div class="header-actions">
@@ -519,8 +517,7 @@
   </div>
   <button class="dlink" data-nav="trade" onclick="showView('trade')">Trade</button>
   <button class="dlink" data-nav="claim" onclick="showView('claim')">Claim fees</button>
-  <a class="dlink" href="https://faucet.giwa.io" target="_blank" rel="noopener noreferrer">Faucet ↗</a>
-  <a class="dlink" href="https://sepolia-bridge.giwa.io/" target="_blank" rel="noopener noreferrer">Bridge ↗</a>
+  <button class="dlink" data-nav="portfolio" onclick="showView('portfolio');loadPortfolio();closeDrawer()">Portfolio</button>
 </aside>
 
 <!-- SEARCH DIALOG -->
@@ -538,7 +535,10 @@
   <div class="view on" id="viewExplore">
     <div class="hero">
       <div class="eyebrow">GIWA Sepolia</div>
-      <div class="hero-cta" style="margin:0 0 18px"><button class="btn btn-light" onclick="showView('portfolio');loadPortfolio()">Portfolio</button></div>
+      <div class="hero-cta" style="margin:0 0 18px">
+        <a class="btn btn-light" href="https://faucet.giwa.io" target="_blank" rel="noopener noreferrer">Faucet ↗</a>
+        <a class="btn btn-dark" href="https://sepolia-bridge.giwa.io/" target="_blank" rel="noopener noreferrer">Bridge ↗</a>
+      </div>
       <div class="gold-stage">
         <div class="gold-stage-copy">
           <span class="stage-kicker"><i></i> THE MEME TOKEN PLAYGROUND</span>
