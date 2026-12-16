@@ -53,7 +53,21 @@
   /* header */
   .topbar{position:sticky;top:0;z-index:40;background:rgba(11,11,13,.96);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
   .topbar-in{display:flex;align-items:center;gap:10px;padding:10px 0;min-height:60px}
-  .brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.02em;font-size:19px;text-decoration:none;flex-shrink:0}
+  .drawer-bal{margin:4px 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);color:var(--muted);font-size:13px;font-weight:700}
+.drawer-bal code{color:var(--gold-bright);font-family:var(--mono);font-weight:700}
+@media(max-width:640px){
+  html,body{overflow-x:clip}
+  img,canvas,table{max-width:100%}
+  .topbar-in{flex-wrap:nowrap;gap:6px;min-height:56px;padding:8px 0}
+  .brand{flex-shrink:1;min-width:0;font-size:17px;gap:7px;white-space:nowrap}
+  .brand-mark{min-width:38px;width:38px;height:30px;border-radius:9px;flex-shrink:0}
+  .header-actions{gap:6px;min-width:0}
+  #balPill{display:none!important}
+  #walletBtn{max-width:118px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:9px 12px;font-size:13px}
+  .icon-btn{width:40px;height:40px;flex-shrink:0}
+  input,select,textarea{font-size:16px!important}
+}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.02em;font-size:19px;text-decoration:none;flex-shrink:0}
   .brand-mark{min-width:44px;height:32px;padding:0 7px;border-radius:9px;background:linear-gradient(135deg,var(--gold-bright),var(--gold) 55%,var(--gold-dark));color:var(--black);display:grid;place-items:center;font-family:var(--mono);font-weight:700;font-size:15px;letter-spacing:-.02em}
   .nav{display:none;gap:2px;align-items:center}
   .nav a{padding:8px 13px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
@@ -520,7 +534,7 @@ canvas#priceChart{height:320px;touch-action:pan-y;cursor:crosshair}
 <div id="goFunSplash" role="dialog" aria-modal="true" aria-label="Go Fun opening screen">
 <div>
 <div class="splash-brand">GO FUN</div>
-<div class="splash-title">LET THE FUN BEGIN.</div>
+<div class="splash-title">LET THE FUN BEGIN</div>
 <div class="splash-sub">Explore. Create. Trade. Enjoy your fun.</div>
 <button type="button" class="splash-enter" id="goFunEnter">ENTER</button>
 <div class="splash-powered">POWERED BY AMMORA SDK</div>
