@@ -59,12 +59,12 @@
   html,body{overflow-x:clip}
   img,canvas,table{max-width:100%}
   .topbar-in{flex-wrap:nowrap;gap:6px;min-height:56px;padding:8px 0}
-  .brand{flex-shrink:1;min-width:0;font-size:17px;gap:7px;white-space:nowrap}
-  .brand-mark{min-width:38px;width:38px;height:30px;border-radius:9px;flex-shrink:0}
-  .header-actions{gap:6px;min-width:0}
+  .topbar .brand{flex-shrink:1;min-width:0;font-size:17px;gap:7px;white-space:nowrap}
+  .topbar .brand-mark{min-width:38px;width:38px;height:30px;border-radius:9px;flex-shrink:0}
+  .topbar .header-actions{gap:6px;min-width:0}
   #balPill{display:none!important}
   #walletBtn{max-width:118px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:9px 12px;font-size:13px}
-  .icon-btn{width:40px;height:40px;flex-shrink:0}
+  .topbar .icon-btn{width:40px;height:40px;flex-shrink:0}
   input,select,textarea{font-size:16px!important}
 }
 .brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.02em;font-size:19px;text-decoration:none;flex-shrink:0}
@@ -578,7 +578,8 @@ canvas#priceChart{height:320px;touch-action:pan-y;cursor:crosshair}
     <span class="brand"><span class="brand-mark">Go</span> Fun</span>
     <button class="icon-btn" type="button" aria-label="Close menu" onclick="closeDrawer()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <button class="dlink" data-nav="trade" onclick="showView('trade')">Trade</button>
+  <div class="drawer-bal" id="drawerBal" style="display:none">Balance <code id="drawerBalText">—</code></div>
+    <button class="dlink" data-nav="trade" onclick="showView('trade')">Trade</button>
   <button class="dlink" data-nav="claim" onclick="showView('claim')">Claim fees</button>
   <button class="dlink" data-nav="portfolio" onclick="showView('portfolio');loadPortfolio();closeDrawer()">Portfolio</button>
 </aside>
@@ -1486,7 +1487,7 @@ async function disconnectWallet(skipProviderCall){
   try{ sessionStorage.removeItem(WALLET_CHOICE_KEY); }catch(_){}
   try{ sessionStorage.setItem(WALLET_DISCONNECTED_KEY, "1"); }catch(_){}
   var b = $("walletBtn"); if(b){ b.textContent = "Connect"; b.className = "btn btn-lime btn-sm"; }
-  var pill = $("balPill"); if(pill) pill.style.display = "none";
+  var pill = $("balPill"); if(pill) pill.style.display = "none"; var db2 = $("drawerBal"); if(db2) db2.style.display = "none";
   var ma = $("myAddrShort"); if(ma) ma.textContent = "not connected";
   var e1 = $("myEthBal"); if(e1) e1.textContent = "—";
   var e2 = $("myWethBal"); if(e2) e2.textContent = "—";
@@ -1671,7 +1672,7 @@ async function refreshBalances(){
     $("myEthBal").textContent = fmtEth(ethBal) + " ETH";
     $("myWethBal").textContent = fmtEth(wethBal) + " WETH";
     $("balText").textContent = fmtEth(ethBal) + " ETH • " + fmtEth(wethBal) + " WETH";
-    $("balPill").style.display = "";
+    $("balPill").style.display = ""; var db = $("drawerBal"); if(db) db.style.display = ""; var dbt = $("drawerBalText"); if(dbt) dbt.textContent = $("balText").textContent;
     if(TC){
       var tb = await retry(function(){ return R.erc20(TC.token).balanceOf(walletAddr); }, 2);
       $("myTokenBal").textContent = fmtUnits(tb, TC.decimals, 4) + " " + TC.symbol;
