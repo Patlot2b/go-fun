@@ -864,17 +864,18 @@ canvas#priceChart{height:320px;touch-action:pan-y;cursor:crosshair}
           <div><span>Wallet</span><b id="myAddrShort">not connected</b></div>
         </div>
 
-        <label class="flabel" for="wrapAmt">Wrap / Unwrap (ETH ⇄ WETH)</label>
+        <div class="tabs" role="tablist" aria-label="Wrap or unwrap ETH" style="margin-top:16px">
+          <button id="tabWrap" class="on-buy" onclick="setWrapTab('wrap')">Wrap ETH</button>
+          <button id="tabUnwrap" onclick="setWrapTab('unwrap')">Unwrap ETH</button>
+        </div>
+        <label class="flabel" id="wrapLabel" for="wrapAmt">Wrap ETH → WETH · ETH balance <span id="wrapBal">—</span></label>
         <div style="display:flex;gap:8px">
           <input type="number" id="wrapAmt" value="0.001" min="0" step="0.0005" style="flex:1">
-          <button class="btn btn-ghost btn-sm" onclick="doWrap()">Wrap →</button>
-          <button class="btn btn-ghost btn-sm" onclick="doUnwrap()">← Unwrap</button>
+          <button id="wrapAction" class="btn btn-ghost btn-sm" onclick="doWrapAction()">Wrap ETH → WETH</button>
+          
         </div>
 
-        <div class="tabs" role="tablist" style="margin-top:16px">
-          <button id="tabBuy" class="on-buy" onclick="setSide('buy')">Buy</button>
-          <button id="tabSell" onclick="setSide('sell')">Sell</button>
-        </div>
+        
         <label class="flabel" id="amountLabel" for="amount">You Pay (WETH)</label>
         <input type="number" id="amount" value="0.001" min="0" step="0.0005" oninput="debQuote()">
         <div class="quick" id="quickChips">
@@ -2025,12 +2026,11 @@ function addMyLaunch(name, sym, token, curve){
 <script>
 // ---------- trade curve ----------
 function setSide(s){
-  side = s;
-  $("tabBuy").className = s === "buy" ? "on-buy" : "";
-  $("tabSell").className = s === "sell" ? "on-sell" : "";
-  $("amountLabel").textContent = s === "buy" ? "You Pay (WETH)" : ("You Sell (" + (TC ? TC.symbol : "token") + ")");
-  $("tradeBtn").textContent = s === "buy" ? "Buy Now" : "Sell Now";
-  $("tradeBtn").className = "btn btn-full " + (s === "buy" ? "btn-lime" : "btn-dark");
+  // Buy/Sell toggle removed: trade is always Buy.
+  side = "buy";
+  $("amountLabel").textContent = "You Pay (WETH)";
+  $("tradeBtn").textContent = "Buy Now";
+  $("tradeBtn").className = "btn btn-full btn-lime";
   debQuote();
 }
 function setAmt(v){ $("amount").value = v; debQuote(); }
@@ -2221,6 +2221,17 @@ async function doTrade(){
     if(TC) renderCurve();
   }
 }
+var wrapTab = "wrap";
+function setWrapTab(tab){
+  wrapTab = tab === "unwrap" ? "unwrap" : "wrap";
+  $("tabWrap").className = wrapTab === "wrap" ? "on-buy" : "";
+  $("tabUnwrap").className = wrapTab === "unwrap" ? "on-buy" : "";
+  var isWrap = wrapTab === "wrap";
+  $("wrapAction").textContent = isWrap ? "Wrap ETH → WETH" : "Unwrap WETH → ETH";
+  var bal = $(isWrap ? "myEthBal" : "myWethBal");
+  $("wrapLabel").innerHTML = (isWrap ? "Wrap ETH → WETH · ETH balance " : "Unwrap WETH → ETH · WETH balance ") + "<span id=\"wrapBal\">" + (bal ? bal.textContent : "—") + "</span>";
+}
+function doWrapAction(){ return wrapTab === "unwrap" ? doUnwrap() : doWrap(); }
 async function doWrap(){
   if(!(await requireWallet())){ toast("Connect your wallet first."); return; }
   var v = ($("wrapAmt").value || "").trim();
