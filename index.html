@@ -268,7 +268,7 @@
 .chart-note{font-size:11px;color:var(--muted);margin-top:6px}
 .chart-mode{display:inline-flex;gap:6px;margin-left:auto}
 canvas#priceChart{height:320px;touch-action:pan-y;cursor:crosshair}
-@media(max-width:640px){canvas#priceChart{height:280px}.chart-mode{margin-left:0}}
+@media(max-width:640px){ canvas#priceChart{height:240px} .card.chart-card{padding:12px;border-radius:14px;min-width:0} .chart-card .chart-head{flex-direction:column;align-items:stretch;gap:8px} .chart-card .chart-head>div{min-width:0} .chart-card .chart-price{font-size:19px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .chart-card .chart-sub{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .chart-card .tfrow{width:100%;gap:4px} .chart-card .tfrow button{flex:1 1 auto;min-height:34px;padding:6px 8px;font-size:12px} .chart-card .chart-mode{margin-left:0} .chart-card .chart-legend{height:30px;min-height:30px;margin:6px 0 2px;overflow:hidden} .chart-card #priceChart{margin-top:6px} .chart-card .chart-note{margin-top:4px} .tv-sub{flex-wrap:nowrap;min-width:0} #tvSymLine{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} }
 .chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
   .chart-price{font-family:var(--mono);font-size:22px;font-weight:700;letter-spacing:-.02em}
   .chart-sub{font-family:var(--mono);font-size:12px;color:var(--muted)}
@@ -841,8 +841,7 @@ canvas#priceChart{height:320px;touch-action:pan-y;cursor:crosshair}
           <div class="log" id="tradeStateLog"></div>
         </div>
 
-        <div class="card">
-          <div class="chart-head">
+        <div class="card chart-card"> <div class="chart-head">
             <div>
               <div style="font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.05em"><span id="chartSym">TOKEN</span> / USD</div>
               <div class="chart-price" id="chartPrice">— USD</div>
@@ -2802,7 +2801,7 @@ function drawChart(){
   var dpr = window.devicePixelRatio || 1;
   bindChartPointer(cv);
   var W = cv.clientWidth || 640, H = cv.clientHeight || 320;
-  if(cv.width !== Math.round(W * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  if(cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   var ctx = cv.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
