@@ -1288,10 +1288,25 @@ function isBannedPair(token, curve){
   return !!(BANNED_TOKENS[String(token || "").toLowerCase()] || BANNED_CURVES[String(curve || "").toLowerCase()]);
 }
 var OWN_LAUNCHES_KEY = "gofun-own-launches";
+// Verified historical Go Fun launches (Config 174, creator
+// 0xf31188a5ee498e5d276782910e7d92711a08b543), created before Go Fun
+// metadata carried a launchpad marker. Config 174 is shared with
+// Moralume, so public discovery cannot filter by Config alone: new
+// launches are attributed by launchpad:"Go Fun" metadata and indexed
+// by /api/launches; these two are seeded so Explore works for every
+// visitor, with or without a wallet or localStorage.
+var PUBLIC_LAUNCHES = [
+  { name: "Go Fun", symbol: "GOFUN", token: "0xc954925a06ce5d9d118c76b7deb80fb6b1cba54b", curve: "0xae576e748d96fe6da3f8e1f76643b4e5b9041497", creator: "0xf31188a5ee498e5d276782910e7d92711a08b543", configId: "174", desc: "Only for fun", image: "ipfs://QmfEoLQ72q5amjTSVuDsXCEmxkGZHjFBjurMfhnuCkgKFi", block: 44047022 },
+  { name: "Gofun", symbol: "GOFUN", token: "0xcd69fd8eab2559e932c4c49538166a37e2c3f2df", curve: "0x9ca1ec7eeae66577096bdb4087988e5d38d2b13f", creator: "0xf31188a5ee498e5d276782910e7d92711a08b543", configId: "174", desc: "Gofun-only for fun!", image: "ipfs://QmfEoLQ72q5amjTSVuDsXCEmxkGZHjFBjurMfhnuCkgKFi", block: 43916901 }
+];
+function publicLaunches(){
+  return PUBLIC_LAUNCHES.filter(function(e){ return !isBannedPair(e.token, e.curve); });
+}
 var heroCurveAddr = null; // set to the first of this site's own launches, if any
 function isAddrStr(a){ return typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a); }
 function ownLaunches(){
-  // Only tokens launched from this site are ever shown (saved at launch time).
+  // Tokens launched from this browser, saved at launch time. Public
+  // discovery (PUBLIC_LAUNCHES + /api/launches) is merged in Explore.
   var list = [];
   var seen = {};
   try{
@@ -1318,15 +1333,26 @@ function ownLaunches(){
 function isAllowedPair(token, curve){
   if(!isAddrStr(token) || !isAddrStr(curve)) return false;
   if(isBannedPair(token, curve)) return false;
-  var list = ownLaunches();
+  var list = publicLaunches().concat(ownLaunches());
   for(var i=0;i<list.length;i++){
     if(list[i].token.toLowerCase() === token.toLowerCase() && list[i].curve.toLowerCase() === curve.toLowerCase()) return true;
+  }
+  // Curves discovered publicly in this session (marker-attributed).
+  if(typeof exploreData !== "undefined" && Array.isArray(exploreData)){
+    for(var j=0;j<exploreData.length;j++){
+      if(exploreData[j].token && exploreData[j].curve && exploreData[j].token.toLowerCase() === token.toLowerCase() && exploreData[j].curve.toLowerCase() === curve.toLowerCase()) return true;
+    }
   }
   return false;
 }
 function isAllowedCurve(curve){
   if(!isAddrStr(curve)) return false;
-  var list = ownLaunches();
+  if(typeof exploreData !== "undefined" && Array.isArray(exploreData)){
+    for(var j=0;j<exploreData.length;j++){
+      if(exploreData[j].curve && exploreData[j].curve.toLowerCase() === curve.toLowerCase() && !isBannedPair(exploreData[j].token, exploreData[j].curve)) return true;
+    }
+  }
+  var list = publicLaunches().concat(ownLaunches());
   for(var i=0;i<list.length;i++){ if(list[i].curve.toLowerCase() === curve.toLowerCase()) return true; }
   return false;
 }
@@ -1724,7 +1750,8 @@ function buildMetadataURI(){
   var obj = {
     name: ($("tName").value || "Token").trim(),
     symbol: ($("tSym").value || "TKN").trim().toUpperCase(),
-    description: ($("tDesc").value || "").trim().slice(0, 400)
+    description: ($("tDesc").value || "").trim().slice(0, 400),
+    launchpad: "Go Fun"
   };
   var links = metadataLinks();
   for(var k in links) obj[k] = links[k];
@@ -2064,21 +2091,29 @@ async function loadCurve(addr){
     if(!code || code === "0x"){ toast("No contract at that address on GIWA Sepolia."); return; }
     var c = R.curve(addr);
     var baseToken = await retry(function(){ return c.baseToken(); });
+    var t = R.erc20(baseToken);
+    // Parallel reads: GIWA RPC latency makes sequential eth_calls feel
+    // broken on mobile, especially for a first-time visitor.
+    var vals = await Promise.all([
+      retry(function(){ return c.configId(); }),
+      retry(function(){ return c.creator(); }),
+      retry(function(){ return c.status(); }),
+      retry(function(){ return c.quoteReserve(); }),
+      retry(function(){ return c.baseReserve(); }),
+      retry(function(){ return c.migrationQuoteThreshold(); }),
+      retry(function(){ return c.currentFeeBps(); }),
+      retry(function(){ return c.canonicalPool(); }),
+      retry(function(){ return t.name(); }),
+      retry(function(){ return t.symbol(); }),
+      retry(function(){ return t.decimals(); })
+    ]);
     var st = {
       curve: addr, token: baseToken,
-      configId: Number(await retry(function(){ return c.configId(); })),
-      creator: await retry(function(){ return c.creator(); }),
-      status: Number(await retry(function(){ return c.status(); })),
-      quoteReserve: await retry(function(){ return c.quoteReserve(); }),
-      baseReserve: await retry(function(){ return c.baseReserve(); }),
-      threshold: await retry(function(){ return c.migrationQuoteThreshold(); }),
-      feeBps: Number(await retry(function(){ return c.currentFeeBps(); })),
-      canonicalPool: await retry(function(){ return c.canonicalPool(); })
+      configId: Number(vals[0]), creator: vals[1], status: Number(vals[2]),
+      quoteReserve: vals[3], baseReserve: vals[4], threshold: vals[5],
+      feeBps: Number(vals[6]), canonicalPool: vals[7],
+      name: vals[8], symbol: vals[9], decimals: Number(vals[10])
     };
-    var t = R.erc20(baseToken);
-    st.name = await retry(function(){ return t.name(); });
-    st.symbol = await retry(function(){ return t.symbol(); });
-    st.decimals = Number(await retry(function(){ return t.decimals(); }));
     TC = st;
     $("curveInput").value = addr;
     renderCurve();
@@ -2353,18 +2388,20 @@ async function loadHero(){
 }
 function tradeFeatured(){ openTrade(heroCurveAddr); }
 
-// ---------- explore (own launches only) ----------
+// ---------- explore (public Go Fun launches) ----------
 var metadataCache = {};
 // Metadata may be an inline data URI (legacy launches) or an ipfs:// /
 // https URI pinned via Pinata — fetch and parse either into {desc, image}.
 async function parseMeta(uri){
-  var empty = { desc: "", image: "" };
+  var empty = { name: "", symbol: "", desc: "", image: "", launchpad: "" };
   if(!uri || typeof uri !== "string") return empty;
   if(metadataCache[uri]) return metadataCache[uri];
   var result = empty;
   try{
     var obj = null;
-    if(uri.indexOf("data:application/json") === 0){
+    if(uri.indexOf("data:application/json;base64,") === 0){
+      obj = JSON.parse(atob(uri.slice("data:application/json;base64,".length)));
+    } else if(uri.indexOf("data:application/json") === 0){
       var jsonStr = uri.slice(uri.indexOf(",") + 1);
       obj = JSON.parse(jsonStr.indexOf("%") >= 0 ? decodeURIComponent(jsonStr) : jsonStr);
     } else if(uri.indexOf("ipfs://") === 0 || uri.indexOf("https://") === 0){
@@ -2377,59 +2414,76 @@ async function parseMeta(uri){
     }
     if(obj){
       result = {
+        name: typeof obj.name === "string" ? obj.name : "",
+        symbol: typeof obj.symbol === "string" ? obj.symbol : "",
         desc: typeof obj.description === "string" ? obj.description : "",
-        image: isDisplayableImage(obj.image) ? obj.image : ""
+        image: isDisplayableImage(obj.image) ? obj.image : "",
+        launchpad: typeof obj.launchpad === "string" ? obj.launchpad : ""
       };
     }
   }catch(e){ result = empty; }
   metadataCache[uri] = result;
   return result;
 }
+function isGoFunMeta(meta){
+  return String((meta && meta.launchpad) || "").trim().toLowerCase().replace(/\s+/g, "") === "gofun";
+}
+async function fetchJsonTimeout(url, ms){
+  var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, ms) : null;
+  try{
+    var res = await fetch(url, { signal: ctrl ? ctrl.signal : undefined });
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  } finally { if(timer) clearTimeout(timer); }
+}
 async function scanLaunches(){
-  var iface = new ethers.Interface(FACTORY_ABI);
-  var topic = ethers.id("LaunchCreated(address,address,address,uint256,bytes32,uint16,string)");
-  // Path 1: explorer API (large block range)
+  // Path 1: Go Fun's own public discovery endpoint. It scans Factory
+  // LaunchCreated events server-side, filters Config 174 plus the
+  // launchpad:"Go Fun" metadata marker (Config 174 is shared with
+  // Moralume), and is edge-cached. Works without a wallet.
   try{
+    var j = await fetchJsonTimeout("/api/launches", 30000);
+    if(j && Array.isArray(j.items)){
+      var out = j.items.filter(function(it){
+        return it && isAddrStr(it.token) && isAddrStr(it.curve) &&
+          String(it.configId) === String(DEFAULT_CONFIG_ID) &&
+          !isBannedPair(it.token, it.curve);
+      });
+      if(out.length) return { list: out, total: out.length, source: j.source || "Go Fun discovery API" };
+    }
+  }catch(e){ /* fall through to the direct explorer scan */ }
+  // Path 2 (static hosting without /api, or API down): scan recent
+  // LaunchCreated events directly and keep only marker-attributed or
+  // already-known Go Fun launches. Never list other launchpads' tokens
+  // that merely share Config 174.
+  try{
+    var iface = new ethers.Interface(FACTORY_ABI);
+    var topic = ethers.id("LaunchCreated(address,address,address,uint256,bytes32,uint16,string)");
     var latest = await retry(function(){ return R.provider.getBlockNumber(); }, 2);
-    var from = Math.max(0, latest - 250000);
-    var url = EXPLORER + "/api?module=logs&action=getLogs&fromBlock=" + from + "&toBlock=" + latest + "&address=" + FACTORY + "&topic0=" + topic;
-    var res = await fetch(url);
-    var j = await res.json();
-    if(j && Array.isArray(j.result) && j.result.length){
-      var seen = {}, out = [];
-      var sorted = j.result.slice().sort(function(a,b){ return parseInt(b.blockNumber,16) - parseInt(a.blockNumber,16); });
-      for(var i=0;i<sorted.length && out.length<9;i++){
+    var seen = {}, found = [];
+    for(var chunk=0; chunk<6; chunk++){
+      var to = latest - chunk * 50000;
+      var from = Math.max(0, to - 49999);
+      var url = EXPLORER + "/api?module=logs&action=getLogs&fromBlock=" + from + "&toBlock=" + to + "&address=" + FACTORY + "&topic0=" + topic;
+      var jj = await fetchJsonTimeout(url, 20000);
+      var logs = (jj && Array.isArray(jj.result)) ? jj.result : [];
+      for(var i=0;i<logs.length;i++){
         try{
-          var p = iface.parseLog({ topics: sorted[i].topics, data: sorted[i].data });
-          if(!p || seen[p.args.curve.toLowerCase()]) continue;
-          if(!isAllowedPair(p.args.token, p.args.curve)) continue;
-          seen[p.args.curve.toLowerCase()] = 1;
-          var meta1 = await parseMeta(p.args.metadataURI);
-          out.push({ token: p.args.token, curve: p.args.curve, creator: p.args.creator, configId: p.args.configId.toString(), desc: meta1.desc, image: meta1.image, block: parseInt(sorted[i].blockNumber,16) });
+          var pp = iface.parseLog({ topics: logs[i].topics, data: logs[i].data });
+          if(!pp || String(pp.args.configId) !== String(DEFAULT_CONFIG_ID)) continue;
+          var key = pp.args.curve.toLowerCase();
+          if(seen[key] || isBannedPair(pp.args.token, pp.args.curve)) continue;
+          seen[key] = 1;
+          var meta = await parseMeta(pp.args.metadataURI);
+          if(!isGoFunMeta(meta) && !isAllowedPair(pp.args.token, pp.args.curve)) continue;
+          found.push({ token: pp.args.token, curve: pp.args.curve, creator: pp.args.creator, configId: pp.args.configId.toString(), name: meta.name || "", symbol: meta.symbol || "", desc: meta.desc || "", image: meta.image || "", block: parseInt(logs[i].blockNumber, 16) });
         }catch(_){}
       }
-      if(out.length) return { list: out, total: j.result.length, source: "event scan via explorer API" };
     }
-  }catch(e){ /* fall through to the RPC path */ }
-  // Path 2: eth_getLogs in small chunks via RPC
-  try{
-    var latest2 = await retry(function(){ return R.provider.getBlockNumber(); }, 2);
-    var found = [], to = latest2;
-    for(var chunk=0; chunk<15 && found.length<9; chunk++){
-      var fromB = to - 2000;
-      var logs = await R.provider.getLogs({ address: FACTORY, topics: [topic], fromBlock: fromB, toBlock: to });
-      for(var k=logs.length-1;k>=0 && found.length<9;k--){
-        try{
-          var pp = iface.parseLog(logs[k]);
-          if(pp && isAllowedPair(pp.args.token, pp.args.curve)){ var meta2 = await parseMeta(pp.args.metadataURI); found.push({ token: pp.args.token, curve: pp.args.curve, creator: pp.args.creator, configId: pp.args.configId.toString(), desc: meta2.desc, image: meta2.image, block: logs[k].blockNumber }); }
-        }catch(_){}
-      }
-      to = fromB - 1;
-      await sleep(300);
-    }
-    if(found.length) return { list: found, total: found.length, source: "event scan via RPC" };
-  }catch(e){ /* fall through to the fallback */ }
-  return { list: [], total: 0, source: "allowlist only (live scan unavailable)" };
+    if(found.length) return { list: found, total: found.length, source: "event scan via explorer API" };
+  }catch(e){ /* seeded/local launches still render */ }
+  return { list: [], total: 0, source: "seeded/local launches only (live scan unavailable)" };
 }
 async function loadExplore(manual){ return loadExploreNew(manual); }
 
@@ -2487,44 +2541,73 @@ var exploreData = [], exploreFilter = "trending", exploreLimit = 8, exploreView 
 function emptyStateHTML(){
   return '<div class="empty-state"><b>No tokens yet</b><p>Tokens launched from this site will show up here.</p><button class="btn btn-lime" onclick="showView(\'create\')">Launch a token →</button></div>';
 }
+function mergeExploreItems(lists){
+  var byCurve = {}, order = [];
+  lists.forEach(function(list){
+    (list || []).forEach(function(it){
+      if(!it || !isAddrStr(it.token) || !isAddrStr(it.curve)) return;
+      if(isBannedPair(it.token, it.curve)) return;
+      var k = it.curve.toLowerCase();
+      if(!byCurve[k]){
+        byCurve[k] = { name: "", symbol: "", token: it.token, curve: it.curve, creator: "", configId: "", desc: "", image: "", block: 0, status: null, progress: 0, reserve: 0n, threshold: 0n };
+        order.push(k);
+      }
+      var cur = byCurve[k];
+      if(it.name && !cur.name) cur.name = it.name;
+      if(it.symbol && !cur.symbol) cur.symbol = it.symbol;
+      if(it.creator && !cur.creator) cur.creator = it.creator;
+      if(it.configId && !cur.configId) cur.configId = String(it.configId);
+      if(it.desc && !cur.desc) cur.desc = it.desc;
+      if(it.image && (!cur.image || (cur.image.indexOf("data:") === 0 && it.image.indexOf("data:") !== 0))) cur.image = it.image;
+      if(it.block && it.block > cur.block) cur.block = it.block;
+    });
+  });
+  return order.map(function(k){ return byCurve[k]; })
+    .sort(function(a,b){ return (b.block || 0) - (a.block || 0); });
+}
 async function loadExploreNew(manual){
   var grid = $("tokenGrid");
-  if(manual) grid.innerHTML = '<p style="color:var(--muted)">Reloading launches…</p>';
-  var scan = await scanLaunches();
-  var scannedByCurve = {};
-  scan.list.forEach(function(it){ scannedByCurve[String(it.curve).toLowerCase()] = it; });
-  exploreData = ownLaunches().map(function(base){
-    var m = scannedByCurve[String(base.curve).toLowerCase()] || {};
-    return { name: base.name || "", symbol: base.symbol || "", token: base.token, curve: base.curve, creator: m.creator || "", configId: base.configId || m.configId || "", desc: base.desc || m.desc || "", image: (m.image && m.image.indexOf("data:") !== 0) ? m.image : (base.image || m.image || ""), block: m.block || 0, status: null, progress: 0, reserve: 0n, threshold: 0n };
-  });
+  if(manual && !exploreData.length) grid.innerHTML = '<p style="color:var(--muted)">Reloading launches…</p>';
+  // Render verified public launches + this browser's launches immediately,
+  // before any network scan, so a clean browser without a wallet never
+  // sees "No tokens yet" while discovery is loading or unavailable.
+  exploreData = mergeExploreItems([publicLaunches(), ownLaunches(), exploreData]);
   exploreLimit = 8;
   exploreLoaded = true;
   renderExplore();
   renderTopTokens();
+  var scan = await scanLaunches();
+  if(scan.list.length){
+    exploreData = mergeExploreItems([scan.list, publicLaunches(), ownLaunches(), exploreData]);
+    renderExplore();
+    renderTopTokens();
+  }
   if(exploreData.length && !heroCurveAddr){
     heroCurveAddr = exploreData[0].curve;
     loadHero();
     if(!TC) loadCurve(exploreData[0].curve);
   }
-  var heroSet = false;
-  for(var i=0;i<exploreData.length;i++){
-    var item = exploreData[i];
+  await Promise.all(exploreData.map(async function(item){
     try{
       var c = R.curve(item.curve);
       var t = R.erc20(item.token);
-      if(!item.name) item.name = await retry(function(){ return t.name(); }, 2);
-      if(!item.symbol) item.symbol = await retry(function(){ return t.symbol(); }, 2);
-      if(!item.configId){ try{ item.configId = (await retry(function(){ return c.configId(); }, 2)).toString(); }catch(_){ item.configId = ""; } }
-      item.status = Number(await retry(function(){ return c.status(); }, 2));
-      item.reserve = await retry(function(){ return c.quoteReserve(); }, 2);
-      item.threshold = await retry(function(){ return c.migrationQuoteThreshold(); }, 2);
+      var vals = await Promise.all([
+        item.name ? Promise.resolve(item.name) : retry(function(){ return t.name(); }, 2),
+        item.symbol ? Promise.resolve(item.symbol) : retry(function(){ return t.symbol(); }, 2),
+        item.configId ? Promise.resolve(item.configId) : retry(function(){ return c.configId(); }, 2).then(function(x){ return x.toString(); }).catch(function(){ return ""; }),
+        retry(function(){ return c.status(); }, 2),
+        retry(function(){ return c.quoteReserve(); }, 2),
+        retry(function(){ return c.migrationQuoteThreshold(); }, 2)
+      ]);
+      item.name = vals[0]; item.symbol = vals[1]; item.configId = vals[2];
+      item.status = Number(vals[3]); item.reserve = vals[4]; item.threshold = vals[5];
       item.progress = pct(item.reserve, item.threshold);
-      if(item.status === 1 && !heroSet){ heroSet = true; heroCurveAddr = item.curve; loadHero(); }
     }catch(e){ item.status = -1; }
     renderExplore();
     renderTopTokens();
-    await sleep(200);
-  }
+  }));
+  var active = exploreData.filter(function(x){ return x.status === 1; })[0];
+  if(active && heroCurveAddr !== active.curve){ heroCurveAddr = active.curve; loadHero(); }
 }
 function statusShort(st){
   if(st === null || st === undefined) return "Loading";

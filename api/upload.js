@@ -131,6 +131,9 @@ export default async function handler(req, res) {
       name: name || safeSymbol,
       symbol: symbol || safeSymbol,
       description: description || "",
+      // Attribution marker: Config 174 is shared with Moralume, so public
+      // discovery (/api/launches) identifies Go Fun launches by this field.
+      launchpad: "Go Fun",
       image: imageUri,
       ...(links && typeof links === "object" ? { links } : {}),
     };
