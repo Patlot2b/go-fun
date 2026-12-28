@@ -21,13 +21,19 @@ const CONFIG_ID = 174n;
 const START_BLOCK = 43916901;
 const RANGE = 50000;
 
+// Hidden launches are never listed publicly. The older duplicate
+// Gofun $GOFUN (0xcd69…f2df) was hidden at the operator's request on
+// 2026-12-29; only the newer Go Fun $GOFUN stays in Explore. The token
+// itself is untouched on-chain.
 const BANNED_TOKENS = new Set([
   "0x3f26967c5565b81d7cfbd7e9eeca3d7b58e00439",
   "0x738d3d6743b58183473ee3a082eea406a36c541b",
   "0x3aaa3e7afe859cb583f4705503c6e338796e217e",
+  "0xcd69fd8eab2559e932c4c49538166a37e2c3f2df",
 ]);
 const BANNED_CURVES = new Set([
   "0x94ecd66f897f36f38f6b421d1c935b149d814112",
+  "0x9ca1ec7eeae66577096bdb4087988e5d38d2b13f",
 ]);
 
 // Historical Go Fun launches created before metadata carried the
@@ -44,17 +50,6 @@ const KNOWN_LAUNCHES = [
     desc: "Only for fun",
     image: "ipfs://QmfEoLQ72q5amjTSVuDsXCEmxkGZHjFBjurMfhnuCkgKFi",
     block: 44047022,
-  },
-  {
-    name: "Gofun",
-    symbol: "GOFUN",
-    token: "0xcd69fd8eab2559e932c4c49538166a37e2c3f2df",
-    curve: "0x9ca1ec7eeae66577096bdb4087988e5d38d2b13f",
-    creator: "0xf31188a5ee498e5d276782910e7d92711a08b543",
-    configId: "174",
-    desc: "Gofun-only for fun!",
-    image: "ipfs://QmfEoLQ72q5amjTSVuDsXCEmxkGZHjFBjurMfhnuCkgKFi",
-    block: 43916901,
   },
 ];
 const KNOWN_CURVES = new Set(KNOWN_LAUNCHES.map((x) => x.curve.toLowerCase()));
@@ -193,7 +188,11 @@ export default async function handler(req, res) {
     await Promise.all(Array.from({ length: 6 }, worker));
 
     const byCurve = new Map();
-    for (const item of KNOWN_LAUNCHES) byCurve.set(item.curve.toLowerCase(), item);
+    for (const item of KNOWN_LAUNCHES) {
+      if (!isBanned(item.token, item.curve)) {
+        byCurve.set(item.curve.toLowerCase(), item);
+      }
+    }
 
     const candidates = [];
     for (const log of logs) {
@@ -241,9 +240,12 @@ export default async function handler(req, res) {
     // Still serve the verified historical launches so Explore is never
     // empty just because the explorer/RPC hiccuped.
     res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=600");
+    const fallback = KNOWN_LAUNCHES.filter(
+      (item) => !isBanned(item.token, item.curve)
+    );
     return res.status(200).json({
-      items: KNOWN_LAUNCHES,
-      total: KNOWN_LAUNCHES.length,
+      items: fallback,
+      total: fallback.length,
       configId: CONFIG_ID.toString(),
       source: "known launches fallback",
       error: String(err?.message || err),

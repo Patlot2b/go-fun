@@ -1278,12 +1278,18 @@ var lastQuote = null;
 // launches: the old built-in GOFUN (its image never rendered) and
 // 0x738d…541B (launched with the old compressed data-URI image, so it
 // looked blurry).
+// The older duplicate Gofun $GOFUN (0xcd69…f2df) is hidden at the
+// operator's request (2026-12-29); only the newer Go Fun $GOFUN shows.
 var BANNED_TOKENS = {
   "0x3f26967c5565b81d7cfbd7e9eeca3d7b58e00439": 1,
   "0x738d3d6743b58183473ee3a082eea406a36c541b": 1,
-  "0x3aaa3e7afe859cb583f4705503c6e338796e217e": 1
+  "0x3aaa3e7afe859cb583f4705503c6e338796e217e": 1,
+  "0xcd69fd8eab2559e932c4c49538166a37e2c3f2df": 1
 };
-var BANNED_CURVES = { "0x94ecd66f897f36f38f6b421d1c935b149d814112": 1 };
+var BANNED_CURVES = {
+  "0x94ecd66f897f36f38f6b421d1c935b149d814112": 1,
+  "0x9ca1ec7eeae66577096bdb4087988e5d38d2b13f": 1
+};
 function isBannedPair(token, curve){
   return !!(BANNED_TOKENS[String(token || "").toLowerCase()] || BANNED_CURVES[String(curve || "").toLowerCase()]);
 }
@@ -1293,11 +1299,11 @@ var OWN_LAUNCHES_KEY = "gofun-own-launches";
 // metadata carried a launchpad marker. Config 174 is shared with
 // Moralume, so public discovery cannot filter by Config alone: new
 // launches are attributed by launchpad:"Go Fun" metadata and indexed
-// by /api/launches; these two are seeded so Explore works for every
-// visitor, with or without a wallet or localStorage.
+// by /api/launches; this launch is seeded so Explore works for every
+// visitor, with or without a wallet or localStorage. The older
+// duplicate Gofun $GOFUN is hidden via BANNED_TOKENS/BANNED_CURVES.
 var PUBLIC_LAUNCHES = [
-  { name: "Go Fun", symbol: "GOFUN", token: "0xc954925a06ce5d9d118c76b7deb80fb6b1cba54b", curve: "0xae576e748d96fe6da3f8e1f76643b4e5b9041497", creator: "0xf31188a5ee498e5d276782910e7d92711a08b543", configId: "174", desc: "Only for fun", image: "ipfs://QmfEoLQ72q5amjTSVuDsXCEmxkGZHjFBjurMfhnuCkgKFi", block: 44047022 },
-  { name: "Gofun", symbol: "GOFUN", token: "0xcd69fd8eab2559e932c4c49538166a37e2c3f2df", curve: "0x9ca1ec7eeae66577096bdb4087988e5d38d2b13f", creator: "0xf31188a5ee498e5d276782910e7d92711a08b543", configId: "174", desc: "Gofun-only for fun!", image: "ipfs://QmfEoLQ72q5amjTSVuDsXCEmxkGZHjFBjurMfhnuCkgKFi", block: 43916901 }
+  { name: "Go Fun", symbol: "GOFUN", token: "0xc954925a06ce5d9d118c76b7deb80fb6b1cba54b", curve: "0xae576e748d96fe6da3f8e1f76643b4e5b9041497", creator: "0xf31188a5ee498e5d276782910e7d92711a08b543", configId: "174", desc: "Only for fun", image: "ipfs://QmfEoLQ72q5amjTSVuDsXCEmxkGZHjFBjurMfhnuCkgKFi", block: 44047022 }
 ];
 function publicLaunches(){
   return PUBLIC_LAUNCHES.filter(function(e){ return !isBannedPair(e.token, e.curve); });
