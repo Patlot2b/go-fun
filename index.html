@@ -170,13 +170,13 @@
   /* filters */
   .filterrow{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .filterrow::-webkit-scrollbar{display:none}
-  .ftab{border:1px solid var(--gold-dark);background:var(--bg3);color:var(--ink);border-radius:999px;padding:9px 15px;font-family:var(--sans);font-weight:700;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;min-height:40px;flex-shrink:0;box-shadow:none}
-  .filterrow .ftab,.filterrow .ftab:visited{background:linear-gradient(180deg,#B8A251,#B89C51)!important;color:#17120A!important;border:1px solid #B89C51!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)!important}
-  .filterrow .ftab.on,.filterrow .ftab:hover{background:linear-gradient(180deg,#B8A451,#B89C51)!important;color:#17120A!important;border-color:#B89C51!important}
-  #allLaunches .sec-head .btn-dark,#allLaunches #loadMoreBtn{background:linear-gradient(180deg,#B8A251,#B89C51)!important;color:#17120A!important;border:1px solid #B89C51!important}
+  .ftab{border:0;background:transparent;color:var(--muted);border-radius:999px;padding:9px 15px;font-family:var(--sans);font-weight:700;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;min-height:40px;flex-shrink:0;box-shadow:none}
+  .filterrow .ftab,.filterrow .ftab:visited{background:transparent!important;color:var(--muted)!important;border:0!important;box-shadow:none!important}
+  .filterrow .ftab.on,.filterrow .ftab:hover{background:transparent!important;color:var(--gold-bright)!important;border:0!important;text-decoration:underline;text-underline-offset:6px}
+  #allLaunches .sec-head .btn-dark,#allLaunches #loadMoreBtn{background:transparent!important;color:var(--gold-bright)!important;border:0!important;box-shadow:none!important}
   .ftab svg{flex-shrink:0}
   .ftab:hover{color:var(--ink)}
-  .ftab.on{background:linear-gradient(180deg,#B8A251,#B89C51);color:#0B0B0D;border-color:#B8A251;box-shadow:0 3px 14px rgba(184,156,81,.18)}
+  .ftab.on{background:transparent;color:var(--gold-bright);text-decoration:underline;text-underline-offset:6px}
   .viewtog{display:flex;background:var(--bg3);border-radius:999px;padding:3px;gap:3px;flex-shrink:0}
   .viewtog button{border:0;background:transparent;color:var(--muted);width:40px;height:34px;border-radius:999px;cursor:pointer;display:grid;place-items:center;padding:0;min-height:0}
   .viewtog button.on{background:var(--bg);color:var(--gold-bright)}
@@ -393,15 +393,8 @@ canvas#priceChart{height:320px;touch-action:pan-y;cursor:crosshair}
     border-color:rgba(184,156,81,.52);
     box-shadow:0 12px 34px rgba(0,0,0,.28),0 0 24px rgba(184,156,81,.055);
   }
-  .ftab.on{
-    background:linear-gradient(180deg,#B8A051,#AD9347);
-    color:#151008;border-color:#B89C51;
-    box-shadow:0 3px 14px rgba(184,156,81,.16);
-  }
-  .viewtog button.on{
-    background:linear-gradient(180deg,#B8A051,#AD9347);
-    color:#151008;
-  }
+  .ftab.on{background:transparent;color:var(--gold-bright);text-decoration:underline;text-underline-offset:6px}
+  .viewtog button.on{background:var(--bg3);color:var(--gold-bright)}
   .icon-btn:focus-visible,.btn:focus-visible,.ftab:focus-visible{
     outline:2px solid var(--gold-bright);outline-offset:3px;
   }
@@ -484,8 +477,8 @@ canvas#priceChart{height:320px;touch-action:pan-y;cursor:crosshair}
   .claim-card{background:linear-gradient(135deg,#201B0D,#11100D 70%)}
   .claim-card .kv div{background:#0C0B08}
   .topcard .tres,.feat-price,.stat-big,.chart-price{color:#B89D51}
-  .btn-lime{background:linear-gradient(135deg,#B89F51 0%,#B89C51 52%,#8D703A 100%);color:#151008;box-shadow:0 7px 24px rgba(177,148,72,.18),inset 0 1px rgba(255,255,255,.45)}
-  .btn-light{background:linear-gradient(135deg,#B89E51,#B89A51);color:#1A150B}
+  .btn-lime{background:var(--bg3);color:var(--gold-bright);border:1px solid var(--gold-dark);box-shadow:none}
+  .btn-light{background:var(--bg3);color:var(--ink);border:1px solid var(--gold-dark)}
   .btn-dark,.btn-ghost{border-color:rgba(149,127,61,.3)}
   footer .brand-mark{box-shadow:0 0 18px rgba(184,156,81,.2)}
   @media(max-width:700px){
@@ -660,7 +653,7 @@ canvas#priceChart{height:320px;touch-action:pan-y;cursor:crosshair}
             <button id="viewGrid" class="on" onclick="setExploreView('grid')" aria-label="Grid view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
             <button id="viewList" onclick="setExploreView('list')" aria-label="List view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
           </div>
-          <button class="btn btn-lime btn-sm" onclick="loadExplore(true)">Rescan</button>
+          <button class="btn btn-dark btn-sm" onclick="loadExplore(true)">Rescan</button>
         </div>
       </div>
       <div class="filterrow" role="tablist">
