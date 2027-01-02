@@ -20,7 +20,7 @@
 #goFunSplash>div{position:relative;z-index:1}
 #goFunSplash .splash-brand{color:#ECC151;font-size:clamp(18px,4vw,26px);font-weight:800;letter-spacing:.35em;text-indent:.35em;margin-bottom:22px}
 #goFunSplash .splash-title{color:#F7C345;font-size:clamp(34px,9vw,72px);font-weight:800;line-height:1.05;max-width:92vw}
-#goFunSplash .splash-sub{color:#C8C0AE;font-size:clamp(15px,3.5vw,19px);margin-top:22px}
+#goFunSplash .splash-sub{color:#D9B45C;font-size:clamp(15px,3.5vw,19px);margin-top:22px}
 #goFunSplash .splash-enter{display:inline-flex;align-items:center;justify-content:center;min-width:220px;min-height:52px;margin-top:30px;padding:14px 42px;border-radius:999px;background:rgba(20,20,23,.9);color:var(--gold-bright);border:1px solid var(--gold-dark);font-family:inherit;font-size:15px;font-weight:800;letter-spacing:.28em;text-indent:.28em;cursor:pointer;box-shadow:0 0 28px rgba(236,193,81,.35),0 10px 28px rgba(0,0,0,.45);transition:transform .15s ease,box-shadow .15s ease,filter .15s ease}
 #goFunSplash .splash-enter:hover{filter:brightness(1.06);box-shadow:0 0 36px rgba(236,193,81,.5),0 12px 30px rgba(0,0,0,.45)}
 #goFunSplash .splash-enter:active{transform:scale(.97)}
@@ -34,7 +34,7 @@
   :root{
     color-scheme:dark;
     --bg:#0B0B0D; --bg2:#131316; --bg3:#1E1E22; --card:#141417; --chip:#26262B;
-    --ink:#F7C345; --muted:#C9C9CE; --faint:#8E8E96;
+    --ink:#F7C345; --muted:#D9B45C; --faint:#B9973F;
     --line:#26262B; --line2:#8A7D55;
     --white:#FFFFFF; --black:#0B0B0D;
     --gold:#ECC151; --gold-bright:#F7C345; --gold-dark:#C9970D;
@@ -434,7 +434,7 @@ canvas#priceChart{height:320px;touch-action:pan-y;cursor:crosshair}
   .stage-kicker i{width:7px;height:7px;border-radius:50%;background:#ECC151;box-shadow:0 0 13px #ECC151}
   .gold-stage h2,.page-intro h1{font-size:clamp(34px,5.2vw,58px);line-height:1.02;letter-spacing:-.055em;margin:18px 0 12px;color:#ECBE51}
   .gold-stage h2 em,.page-intro h1 em{font-style:normal;color:#ECC151}
-  .gold-stage-copy p,.page-intro p{color:#B7AD95;max-width:430px;font-size:13px;line-height:1.75;margin:0}
+  .gold-stage-copy p,.page-intro p{color:#B9973F;max-width:430px;font-size:13px;line-height:1.75;margin:0}
   .gold-stage-copy .sdk-credit{display:block;margin-top:5px;color:#ECC351;font-size:11px;letter-spacing:.06em}
   .stage-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:24px}
   .stage-note{font:10px var(--mono);letter-spacing:.1em;color:#8E8266}
@@ -464,7 +464,7 @@ canvas#priceChart{height:320px;touch-action:pan-y;cursor:crosshair}
   .how-num{font:11px var(--mono);color:#DAB34C}
   .how-icon{font-size:26px;color:#ECC151;margin:18px 0 10px;text-shadow:0 0 20px rgba(236,193,81,.3)}
   .how-card h3{font-size:19px;margin:0 0 7px;color:#ECC751}
-  .how-card p{font-size:13px;color:#AFA58D;line-height:1.7;margin:0 0 18px}
+  .how-card p{font-size:13px;color:#B9973F;line-height:1.7;margin:0 0 18px}
   .how-link{font:9px var(--mono);letter-spacing:.12em;color:#ECC451}
   .featured-how{border-color:rgba(236,193,81,.48);background:linear-gradient(145deg,#573F0B,#11100D 72%)}
   .page-intro{padding:38px 0 22px}
@@ -518,7 +518,7 @@ canvas#priceChart{height:320px;touch-action:pan-y;cursor:crosshair}
   .explorer-welcome-card{width:min(100%,560px);padding:clamp(28px,7vw,54px) 24px;text-align:center;border:1px solid rgba(236,193,81,.48);border-radius:26px;background:linear-gradient(155deg,#503B08,#101010 62%);box-shadow:0 24px 90px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
   .explorer-welcome-brand{font:800 13px var(--mono);letter-spacing:.28em;color:#ECC151;margin-bottom:24px}
   .explorer-welcome h2{font-size:clamp(32px,8vw,54px);line-height:1.04;letter-spacing:-.05em;color:#F7C345;margin:0 0 16px}
-  .explorer-welcome p{color:#C8C0AE;font-size:15px;line-height:1.7;margin:0 auto 28px;max-width:390px}
+  .explorer-welcome p{color:#D9B45C;font-size:15px;line-height:1.7;margin:0 auto 28px;max-width:390px}
   .explorer-welcome .sdk-line{display:block;color:#ECC351;font:700 10px var(--mono);letter-spacing:.16em;margin-top:26px}
   @keyframes explorerFade{from{opacity:0}to{opacity:1}}
 </style>
@@ -2891,7 +2891,7 @@ function drawChart(){
   var candles=chartCandles();
   ctx.font = "10px 'JetBrains Mono', monospace";
   if(!candles.length){
-    ctx.fillStyle="#BDB8A9";
+    ctx.fillStyle="#C9A44A";
     chartGeom=null;chartLegend(null);
     ctx.fillText(chartMode==="mcap"&&!chartSupply()?"Market cap unavailable — token supply unknown":"Waiting for live samples — chart builds from curve quotes every 12s",14,H/2);
     return;
@@ -2906,7 +2906,7 @@ function drawChart(){
   function X(i){return padL+plotW-(candles.length-i-.5)*slot;}
   function Y(p){return padT+(1-(p-min)/span)*priceH;}
   chartGeom={candles:candles,slot:slot,padL:padL,plotW:plotW};
-  ctx.strokeStyle="rgba(236,193,81,.10)";ctx.fillStyle="#D8D2BE";ctx.lineWidth=1;
+  ctx.strokeStyle="rgba(236,193,81,.10)";ctx.fillStyle="#E3C06A";ctx.lineWidth=1;
   for(var g=0;g<=4;g++){
     var gy=padT+g*priceH/4, val=max-g*span/4;
     ctx.beginPath();ctx.moveTo(padL,gy);ctx.lineTo(W-padR+5,gy);ctx.stroke();
@@ -2927,8 +2927,8 @@ function drawChart(){
   ctx.strokeStyle=lup?"rgba(38,166,154,.75)":"rgba(239,83,80,.75)";ctx.setLineDash([4,4]);
   ctx.beginPath();ctx.moveTo(padL,ly);ctx.lineTo(W-padR+5,ly);ctx.stroke();ctx.setLineDash([]);
   ctx.fillStyle=lup?"#26A69A":"#EF5350";ctx.fillRect(W-padR+6,ly-8,padR-8,16);
-  ctx.fillStyle="#FFFFFF";ctx.fillText(fmtChartVal(lastC.c),W-padR+10,ly+3);
-  ctx.fillStyle="#BDB8A9";
+  ctx.fillStyle="#F7C345";ctx.fillText(fmtChartVal(lastC.c),W-padR+10,ly+3);
+  ctx.fillStyle="#C9A44A";
   [0,Math.floor((candles.length-1)/2),candles.length-1].forEach(function(i){
     var lab=chartTimeLabel(candles[i].t);
     var lx=Math.min(Math.max(padL,X(i)-ctx.measureText(lab).width/2),W-padR-ctx.measureText(lab).width);
